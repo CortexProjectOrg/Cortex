@@ -2,6 +2,12 @@
 
 A study notebook for computational mathematics, quantum physics, and quantum computing with 108 lectures, 26 topics, 27 study packs, and paper-based prerequisite trees.
 
+## My Study
+
+Mark a lecture started to put it in **In progress**. Marking it done moves it to **Recently completed**, where lectures that unlock a ready next step appear first. Star lectures and study tracks to collect them on the dashboard. Choose **Customize lists** to change their order and visibility.
+
+Open a study card for its **Connections** page. On **Graph**, the arrow controls expand one layer in either direction. **Info** opens the same interactive lecture details beside the canvas. Use **Annotate** in the reader for handwritten or typed annotations. Existing lecture notes remain accessible in Notebook.
+
 ## Quantum simulation lessons
 
 The open-system and tensor-network topics add eight lessons on channels, noise, Lindblad evolution, quantum trajectories, Schmidt decomposition, MPS, TEBD, and DMRG. Each includes prerequisites, a worked example, exercises, source references, and a content-specific study estimate.
@@ -12,13 +18,13 @@ Annotation mode hides the widgets to keep the sheet the same size and handwritin
 
 ## Study a paper
 
-Open **Paper study**, upload a PDF (up to 8 MB) or supply text/Markdown/LaTeX (up to 150,000 characters), and enter your own Gemini API key. You can select a theorem by label; otherwise the model identifies the main theorem. Generation sends the paper directly from your browser to Google and uses your API quota. The key stays in component memory, is cleared on navigation, and is never stored in notes, browser storage, the Cortex API, or exports. Google sign-in is not required.
+Open **Paper to Tree**, upload a PDF (up to 8 MB) or supply text/Markdown/LaTeX (up to 150,000 characters), and enter your own Gemini API key. You can select a theorem by label; otherwise the model identifies the main theorem. Generation sends the paper directly from your browser to Google and uses your API quota. The key and draft stay in memory while you move between the form and result. Reloading or switching accounts clears them. Google sign-in is not required.
 
 The client uses Gemini's [structured-output API](https://aistudio.google.com/api-reference/generate-content), with `gemini-3.5-flash-lite` as the editable default. It proposes a bounded concept graph with source evidence, explanations, examples, and exercises. Deterministic title/alias retrieval links relevant existing lectures; DFS expands their prerequisite closure, deduplicates shared lessons, rejects cycles and missing references, and orders foundations before dependent lessons. Catalog matching is conservative: unmatched concepts remain labeled AI drafts. This is local catalog search, not an internet literature search or proof verifier.
 
 Quotes are checked against supplied text; PDF evidence and mathematical sufficiency require review. An abstract without an identifiable theorem should return a request for more material. Errors, quotas, truncation, and cancellation do not trigger automatic paid retries. General lessons reject unrelated quantum material; specialized applications stay in explicitly titled lessons.
 
-Export a tree as JSON to reopen it offline, or add the study guide to Notebook for normal workspace persistence and sync. The raw paper and key are not included. Unsaved results last until you leave the page. Study times estimate reading, mathematical work, and practice rather than imposing one-hour lectures; pack totals sum their actual lesson estimates.
+Export a tree as JSON to reopen it offline, or add the study guide to Notebook for normal workspace persistence and sync. The raw paper and key are not included. The active result survives navigation within the current account session. Reloading opens a recovery page for saved trees. Study times estimate reading, mathematical work, and practice rather than imposing one-hour lectures; pack totals sum their actual lesson estimates.
 
 ## Develop and verify
 

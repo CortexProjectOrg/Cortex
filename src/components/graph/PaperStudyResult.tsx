@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { lectureRoute, makeNote } from '../../lib/model';
 import { MAX_PAPER_TREE_BYTES, PAPER_TARGET_ID, paperPlanMarkdown } from '../../lib/paperPlan';
 import { usePaperStudySession } from '../../lib/paperStudySession';
-import { LectureProgressButtons } from '../ui/StudyControls';
+import { LectureProgressButtons, FavoriteButton } from '../ui/StudyControls';
 import { getReadiness, getStudyOrder, type StudyNode } from '../../lib/studyGraph';
 import { formatStudyTime } from '../../lib/studyTime';
 import { useWorkspace } from '../../lib/workspace';
@@ -239,6 +239,7 @@ export function PaperStudyResult() {
                       Read lesson
                     </Link>
                     <LectureProgressButtons id={metadata.lecture.id} />
+                    <FavoriteButton id={metadata.lecture.id} title={metadata.lecture.title} />
                   </>
                 )}
               </div>

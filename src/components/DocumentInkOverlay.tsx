@@ -1,3 +1,4 @@
+import { PenTool } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { CANONICAL_PAGE_GEOMETRY, type InkStroke, renderStrokeToPath } from '../lib/ink';
 import { AnnotationToolbar } from './ink/AnnotationToolbar';
@@ -11,9 +12,7 @@ interface DocumentInkOverlayProps {
   contentVersion?: number;
   onChange?: (data: string) => void;
   containerRef?: React.RefObject<HTMLDivElement | null>;
-  onToggleSideNotes?: () => void;
-  sideNotesOpen?: boolean;
-  sideNotesWidth?: number;
+  renderToolbar?: (annotationControls: React.ReactNode) => React.ReactNode;
   children?: React.ReactNode;
 }
 
@@ -23,9 +22,7 @@ export function DocumentInkOverlay({
   contentVersion = 3,
   onChange,
   containerRef,
-  onToggleSideNotes,
-  sideNotesOpen = false,
-  sideNotesWidth = 450,
+  renderToolbar,
   children
 }: DocumentInkOverlayProps) {
   const [annotationMode, setAnnotationMode] = useState(false);
@@ -134,7 +131,6 @@ export function DocumentInkOverlay({
     const handleWheel = (e: WheelEvent) => {
       const element = e.target instanceof Element ? e.target : null;
       if (
-        element?.closest('.lecture-scratchpad-panel') ||
         element?.closest('dialog') ||
         element?.closest('.document-annotation-hud') ||
         element?.closest('.text-annotation-card') ||
@@ -149,7 +145,6 @@ export function DocumentInkOverlay({
     const handleTouchMove = (e: TouchEvent) => {
       const element = e.target instanceof Element ? e.target : null;
       if (
-        element?.closest('.lecture-scratchpad-panel') ||
         element?.closest('dialog') ||
         element?.closest('.document-annotation-hud') ||
         element?.closest('.text-annotation-card') ||
@@ -321,28 +316,36 @@ export function DocumentInkOverlay({
   };
 
   if (children) {
+    const annotationControls = (
+      <>
+        {annotationMode && (
+          <button type="button" className="text-button" onClick={() => setFitPage((v) => !v)}>
+            {fitPage ? 'Actual size' : 'Fit page'}
+          </button>
+        )}
+        <button
+          type="button"
+          className="button small annotate-button"
+          aria-pressed={annotationMode}
+          onClick={() => {
+            setAnnotationMode((v) => !v);
+            setTool('browse');
+          }}
+        >
+          <PenTool size={16} aria-hidden="true" />
+          {annotationMode ? 'Read' : 'Annotate'}
+        </button>
+      </>
+    );
     return (
       <div
         className={`document-ink-container ${annotationMode ? 'annotation-mode' : 'reading-mode'} ${legacyLayout ? 'legacy-layout' : 'current-layout'}`}
       >
-        <div className="reader-mode-control">
-          <button
-            type="button"
-            className="button small secondary"
-            aria-pressed={annotationMode}
-            onClick={() => {
-              setAnnotationMode((v) => !v);
-              setTool('browse');
-            }}
-          >
-            {annotationMode ? 'Read' : 'Annotate'}
-          </button>
-          {annotationMode && (
-            <button className="text-button" onClick={() => setFitPage((v) => !v)}>
-              {fitPage ? 'Actual size' : 'Fit page'}
-            </button>
-          )}
-        </div>
+        {renderToolbar ? (
+          renderToolbar(annotationControls)
+        ) : (
+          <div className="reader-mode-control">{annotationControls}</div>
+        )}
         {/* Sticky HUD decoupled from reading sheet */}
         <div className="document-annotation-hud" hidden={!annotationMode}>
           <AnnotationToolbar
@@ -364,8 +367,6 @@ export function DocumentInkOverlay({
             onRedo={handleRedo}
             hasContent={strokes.length > 0 || textAnnotations.length > 0}
             onClear={handleClear}
-            onToggleSideNotes={onToggleSideNotes}
-            sideNotesOpen={sideNotesOpen}
           />
         </div>
 
@@ -396,13 +397,7 @@ export function DocumentInkOverlay({
           </div>
         </div>
 
-        {annotationMode && tool !== 'browse' && (
-          <CanvasScrollControls
-            sideNotesOpen={sideNotesOpen}
-            sideNotesWidth={sideNotesWidth}
-            onScrollStep={handleScrollStep}
-          />
-        )}
+        {annotationMode && tool !== 'browse' && <CanvasScrollControls onScrollStep={handleScrollStep} />}
       </div>
     );
   }
@@ -430,18 +425,10 @@ export function DocumentInkOverlay({
           onRedo={handleRedo}
           hasContent={strokes.length > 0 || textAnnotations.length > 0}
           onClear={handleClear}
-          onToggleSideNotes={onToggleSideNotes}
-          sideNotesOpen={sideNotesOpen}
         />
       </div>
       {renderSvgOverlay()}
-      {annotationMode && tool !== 'browse' && (
-        <CanvasScrollControls
-          sideNotesOpen={sideNotesOpen}
-          sideNotesWidth={sideNotesWidth}
-          onScrollStep={handleScrollStep}
-        />
-      )}
+      {annotationMode && tool !== 'browse' && <CanvasScrollControls onScrollStep={handleScrollStep} />}
     </>
   );
 }

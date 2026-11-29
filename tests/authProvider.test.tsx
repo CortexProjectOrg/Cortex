@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from '../src/lib/auth';
 import { GoogleSignInButton } from '../src/components/ui/GoogleSignInButton';
 import type { GoogleIdentity } from '../src/lib/googleIdentity';
 
+vi.mock('../src/lib/guestStudyTransfer', () => ({ claimGuestStudy: vi.fn(async () => {}) }));
 const clientId = '123-test.apps.googleusercontent.com';
 let auth: ReturnType<typeof useAuth>;
 function SignIn() {

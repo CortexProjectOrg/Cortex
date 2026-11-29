@@ -242,6 +242,23 @@
   font: 24px var(--serif);
   color: var(--ink);
 }
+.search-empty {
+  padding-block: 24px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--soft);
+}
+.search-empty-mark {
+  border-radius: 11px;
+  background: var(--cortex-canopy);
+}
+.search-empty h3 {
+  color: var(--ink);
+  font: 21px/1.3 var(--serif);
+}
+.search-empty .search-suggestions {
+  justify-content: center;
+}
 .topic-empty p,
 .search-empty p {
   font-size: 13px;

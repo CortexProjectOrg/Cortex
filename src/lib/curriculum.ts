@@ -69,6 +69,7 @@ export interface Topic {
 }
 
 export interface MasteryPack {
+  id: string;
   packNumber: number;
   title: string;
   theme: string;
@@ -519,6 +520,252 @@ export function getLectureEdition(current: Lecture, savedVersion?: number) {
 }
 
 // Keep legacy exports while deriving path size from the current catalog.
+// Stable track identities and authored membership survive display and ordering changes.
+const tracks = [
+  {
+    id: 'sets-maps-proofs',
+    lectureIds: [
+      'L01-sets-maps-proofs',
+      'L02-groups-modular-arithmetic',
+      'L03-finite-fields-gf2-gfp',
+      'L04-vector-spaces-finite-fields'
+    ]
+  },
+  {
+    id: 'linear-maps-matrices',
+    lectureIds: [
+      'L05-linear-maps-matrices',
+      'L06-bilinear-symplectic-forms',
+      'L07-symplectic-group-sp2n',
+      'L08-eigenvalues-without-diagonalization'
+    ]
+  },
+  {
+    id: 'complex-inner-products-hilbert',
+    lectureIds: [
+      'L09-complex-inner-products-hilbert',
+      'L10-one-qubit-states-measurement',
+      'L11-unitary-operators-quantum-gates',
+      'L12-multi-qubit-systems-entanglement'
+    ]
+  },
+  {
+    id: 'density-matrices-mixed-states',
+    lectureIds: [
+      'L13-density-matrices-mixed-states',
+      'L14-circuit-model-universal-sets',
+      'L15-pauli-matrices-algebra',
+      'L16-n-qubit-pauli-strings'
+    ]
+  },
+  {
+    id: 'binary-symplectic-encoding',
+    lectureIds: [
+      'L17-binary-symplectic-encoding',
+      'L18-symplectic-product-commutation',
+      'L19-acquired-phases-hostens-moduli',
+      'L20-pauli-sums-observables-hamiltonians'
+    ]
+  },
+  {
+    id: 'clifford-group-definition',
+    lectureIds: [
+      'L21-clifford-group-definition',
+      'L22-standard-generators-conjugation',
+      'L23-symplectic-clifford-isomorphism',
+      'L24-symplectic-transvections'
+    ]
+  },
+  {
+    id: 'clifford-circuit-synthesis',
+    lectureIds: [
+      'L25-clifford-circuit-synthesis',
+      'L26-clifford-uniform-sampling',
+      'L27-stabilizer-states-generators',
+      'L28-aaronson-gottesman-tableaux'
+    ]
+  },
+  {
+    id: 'tableau-gate-updates',
+    lectureIds: [
+      'L29-tableau-gate-updates',
+      'L30-stabilizer-measurement-algorithm',
+      'L31-gottesman-knill-theorem',
+      'L32-magic-states-pauli-based-computation'
+    ]
+  },
+  {
+    id: 'program-ir-routes',
+    lectureIds: [
+      'L33-program-ir-routes',
+      'L34-pauli-frame-batched-sampling',
+      'L35-circuit-peephole-rewrites',
+      'L36-ket-networks-path-sums'
+    ]
+  },
+  {
+    id: 'many-body-hamiltonians-models',
+    lectureIds: [
+      'L37-many-body-hamiltonians-models',
+      'L38-symmetry-as-operator-commutation',
+      'L39-clifford-symmetries-paper-tour',
+      'L40-colored-graphs-interaction-graphs'
+    ]
+  },
+  {
+    id: 'partition-refinement-backtracking',
+    lectureIds: [
+      'L41-partition-refinement-backtracking',
+      'L42-term-fixers-exact-kernel',
+      'L43-commuting-paulis-sector-resolution',
+      'L44-block-diagonalization-pipeline'
+    ]
+  },
+  {
+    id: 'krylov-subspaces-power-iteration',
+    lectureIds: [
+      'L45-krylov-subspaces-power-iteration',
+      'L46-lanczos-three-term-recurrence',
+      'L47-matrix-free-hamiltonian-products',
+      'L48-convergence-precision-architecture'
+    ]
+  },
+  {
+    id: 'quantum-observable-estimation-budget',
+    lectureIds: [
+      'L49-quantum-observable-estimation-budget',
+      'L50-commutation-graphs-clique-covers',
+      'L51-rotated-cliques-diagonalization-circuits',
+      'L52-bayesian-adaptive-allocation'
+    ]
+  },
+  {
+    id: 'mcmc-covariance-integration',
+    lectureIds: [
+      'L53-mcmc-covariance-integration',
+      'L54-hardware-noise-systematic-shifts',
+      'L55-majorana-fermions-encodings',
+      'L56-gaussian-states-matchgate-simulation'
+    ]
+  },
+  {
+    id: 'qec-stabilizer-codes-automorphisms',
+    lectureIds: [
+      'L57-qec-stabilizer-codes-automorphisms',
+      'L58-cuda-lanczos-gpu-kernels',
+      'L59-batched-cuda-covariance-offload',
+      'L60-qudit-algebra-mixed-dimension-registers'
+    ]
+  },
+  {
+    id: 'quantum-channels-kraus',
+    lectureIds: [
+      'L61-quantum-channels-kraus',
+      'L62-quantum-noise-channels',
+      'L63-lindblad-quantum-dynamics',
+      'L64-quantum-trajectories'
+    ]
+  },
+  {
+    id: 'schmidt-quantum-entanglement',
+    lectureIds: [
+      'L65-schmidt-quantum-entanglement',
+      'L66-matrix-product-quantum-states',
+      'L67-tebd-quantum-time-evolution',
+      'L68-dmrg-quantum-ground-states'
+    ]
+  },
+  {
+    id: 'quantifiers-counterexamples',
+    lectureIds: [
+      'L69-quantifiers-counterexamples',
+      'L70-direct-contrapositive-contradiction',
+      'L71-induction-recursive-arguments',
+      'L72-invariants-termination'
+    ]
+  },
+  {
+    id: 'quantum-lc-resonator',
+    lectureIds: [
+      'L73-quantum-lc-resonator',
+      'L74-coherent-drives-rabi-oscillations',
+      'L75-transmon-anharmonicity-leakage',
+      'L76-dispersive-readout'
+    ]
+  },
+  {
+    id: 'three-qubit-repetition-code',
+    lectureIds: [
+      'L77-three-qubit-repetition-code',
+      'L78-knill-laflamme-conditions',
+      'L79-css-steane-code',
+      'L80-surface-code-repeated-syndromes'
+    ]
+  },
+  {
+    id: 'relaxation-ramsey-echo',
+    lectureIds: [
+      'L81-relaxation-ramsey-echo',
+      'L82-randomized-benchmarking',
+      'L83-coherent-stochastic-errors',
+      'L84-noise-spectroscopy-filter-functions'
+    ]
+  },
+  {
+    id: 'floating-point-cancellation',
+    lectureIds: [
+      'L85-floating-point-cancellation',
+      'L86-conditioning-linear-solves',
+      'L87-least-squares-qr-svd',
+      'L88-dft-fast-fourier-transform'
+    ]
+  },
+  {
+    id: 'conditional-probability-bayes',
+    lectureIds: [
+      'L89-conditional-probability-bayes',
+      'L90-monte-carlo-variance',
+      'L91-concentration-sample-complexity',
+      'L92-markov-chains-mixing-mcmc'
+    ]
+  },
+  {
+    id: 'hamiltonian-time-evolution',
+    lectureIds: [
+      'L93-hamiltonian-time-evolution',
+      'L94-spin-measurement-rotations',
+      'L95-quantum-thermal-states',
+      'L96-adiabatic-evolution-gaps'
+    ]
+  },
+  {
+    id: 'cost-models-asymptotics',
+    lectureIds: [
+      'L97-cost-models-asymptotics',
+      'L98-np-completeness-reductions',
+      'L99-randomized-complexity-amplification',
+      'L100-space-complexity-reachability'
+    ]
+  },
+  {
+    id: 'quantum-queries-phase-kickback',
+    lectureIds: [
+      'L101-quantum-queries-phase-kickback',
+      'L102-grover-search-query-bounds',
+      'L103-quantum-phase-estimation',
+      'L104-quantum-order-finding'
+    ]
+  },
+  {
+    id: 'bqp-circuit-complexity',
+    lectureIds: [
+      'L105-bqp-circuit-complexity',
+      'L106-qma-local-hamiltonian',
+      'L107-strong-weak-simulation',
+      'L108-hamiltonian-simulation-cost'
+    ]
+  }
+];
 export const FOUR_HOUR_MASTERY_PATH: StudyPath = {
   id: 'canonical-foundations-to-mastery',
   title: 'Mathematics and quantum computing',
@@ -527,13 +774,13 @@ export const FOUR_HOUR_MASTERY_PATH: StudyPath = {
     'Computational mathematics, quantum physics, algorithms, complexity, simulation, and error correction.',
   totalPacks: Math.ceil(ALL_LECTURES.length / 4),
   totalLectures: ALL_LECTURES.length,
-  packs: Array.from({ length: Math.ceil(ALL_LECTURES.length / 4) }, (_, i) => {
+  packs: tracks.map((track, i) => {
     const packNumber = i + 1;
-    const startIdx = i * 4;
-    const packLectures = ALL_LECTURES.slice(startIdx, startIdx + 4);
+    const packLectures = track.lectureIds.map((id) => LECTURE_MAP.get(id)!);
     const packTopics = TOPICS.filter((t) => packLectures.some((l) => l.topicId === t.id));
 
     return {
+      id: track.id,
       packNumber,
       title: `Pack ${packNumber}: ${packTopics.map((t) => t.title).join(' / ')}`,
       theme: packTopics.map((t) => t.subtitle).join(' · '),

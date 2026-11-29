@@ -160,4 +160,37 @@ describe('global study search', () => {
     expect(screen.queryByRole('status')).toBeNull();
     expect(screen.getByRole('link', { name: 'Geometry' })).toBeTruthy();
   });
+
+  it('recovers a filtered-out match without clearing the query', () => {
+    render(
+      <MemoryRouter>
+        <SearchModal open onClose={vi.fn()} />
+      </MemoryRouter>
+    );
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Search all study material' });
+    fireEvent.change(input, { target: { value: 'group theory' } });
+    fireEvent.click(screen.getByRole('button', { name: /Notes.*0/ }));
+    expect(screen.getByRole('heading', { name: 'No matches in this filter' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Show all results/ }));
+    expect(input.value).toBe('group theory');
+    expect(document.activeElement).toBe(input);
+    expect(screen.getByRole('region', { name: 'Topic results' })).toBeTruthy();
+  });
+
+  it('offers browsing and usable examples when there are no matches anywhere', () => {
+    render(
+      <MemoryRouter>
+        <SearchModal open onClose={vi.fn()} />
+      </MemoryRouter>
+    );
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: 'Search all study material' });
+    fireEvent.change(input, { target: { value: 'nonexistent-search-fixture-term' } });
+    fireEvent.click(screen.getByRole('button', { name: /References.*0/ }));
+    expect(screen.getByRole('heading', { name: 'No matches found' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Browse topics' }).getAttribute('href')).toBe('/topics');
+    fireEvent.click(screen.getByRole('button', { name: 'algebra' }));
+    expect(input.value).toBe('algebra');
+    expect(screen.getByRole('button', { name: /^All / }).getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByRole('region', { name: 'Topic results' })).toBeTruthy();
+  });
 });

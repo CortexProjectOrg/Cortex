@@ -19,7 +19,17 @@ const { storage, auth, put } = vi.hoisted(() => {
 });
 vi.mock('../src/lib/auth', () => ({ useAuth: () => auth }));
 vi.mock('idb', () => ({
-  openDB: async () => ({ get: async (_store: string, key: string) => storage.get(key), put })
+  openDB: async () => ({
+    get: async (_store: string, key: string) => storage.get(key),
+    put,
+    transaction: () => ({
+      store: {
+        get: async (key: string) => storage.get(key),
+        put: async (value: unknown, key: string) => put('workspace', value, key)
+      },
+      done: Promise.resolve()
+    })
+  })
 }));
 let current: ReturnType<typeof useWorkspace>;
 function Consumer() {

@@ -112,8 +112,8 @@ it('keeps the active plan, completion and note across the real routes and resets
   inspect(maps.title);
   fireEvent.click(screen.getByRole('button', { name: 'Add to notebook' }));
   const saved = screen.getByRole('link', { name: 'Open study note' }).getAttribute('href');
-  clickLink('Dashboard');
-  await screen.findByRole('heading', { name: 'Dashboard' });
+  clickLink('My Study');
+  await screen.findByRole('heading', { name: 'My Study' });
   clickLink('Resume paper');
   await screen.findByRole('heading', { name: 'Inverses of maps' });
   expect(inspector().getByRole('heading', { name: maps.title })).toBeTruthy();

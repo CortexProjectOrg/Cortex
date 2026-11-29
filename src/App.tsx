@@ -110,7 +110,7 @@ function Empty({
 
 // Main App Shell
 export default function App() {
-  const { data, loaded, error, syncState, saving, flush } = useWorkspace();
+  const { update, data, loaded, error, syncState, saving, flush } = useWorkspace();
   const { user } = useAuth();
   const { activePaper, closePaper } = usePdfViewer();
   const location = useLocation();
@@ -123,15 +123,11 @@ export default function App() {
   useDrawerFocus(navigationRef, compact && menuOpen, () => setMenuOpen(false));
   const owner = user?.uid ?? 'guest';
   const canvases = useMemo(() => ({ owner, entries: new Map<string, CanvasSnapshot>() }), [owner]);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
-    if (typeof window !== 'undefined') {
-      return (
-        (localStorage.getItem('cortex_sidebar_collapsed') ??
-          localStorage.getItem('ainotes_sidebar_collapsed')) === 'true'
-      );
-    }
-    return false;
-  });
+  const sidebarCollapsed =
+    data.preferences?.sidebarCollapsed ??
+    ((localStorage.getItem('cortex_sidebar_collapsed') ??
+      localStorage.getItem('ainotes_sidebar_collapsed')) === 'true' &&
+      !user);
   const [online, setOnline] = useState(navigator.onLine);
   const [offlineReady, setOfflineReady] = useState(false);
   const [needRefresh, setNeedRefresh] = useState(false);
@@ -198,7 +194,7 @@ export default function App() {
   }, [location.pathname, location.search, location.hash]);
 
   const navItems = [
-    { to: '/', label: 'Dashboard', icon: <LayoutDashboard size={19} /> },
+    { to: '/', label: 'My Study', icon: <LayoutDashboard size={19} /> },
     { to: '/topics', label: 'Topics', icon: <Layers size={19} /> },
     { to: '/graph', label: 'Graph', icon: <Network size={19} /> },
     { to: '/papers', label: 'Paper to Tree', icon: <GitBranch size={19} /> },
@@ -317,11 +313,10 @@ export default function App() {
                 type="button"
                 className="icon-button desktop-sidebar-toggle"
                 onClick={() => {
-                  setSidebarCollapsed((c) => {
-                    const next = !c;
-                    localStorage.setItem('cortex_sidebar_collapsed', String(next));
-                    return next;
-                  });
+                  update((ws) => ({
+                    ...ws,
+                    preferences: { ...ws.preferences, sidebarCollapsed: !sidebarCollapsed }
+                  }));
                 }}
                 title={sidebarCollapsed ? 'Expand sidebar navigation' : 'Collapse sidebar navigation'}
                 aria-label={sidebarCollapsed ? 'Expand sidebar navigation' : 'Collapse sidebar navigation'}
@@ -450,7 +445,7 @@ export default function App() {
                             title="Page not found"
                             action={
                               <Link className="button primary" to="/">
-                                Return to Dashboard <ArrowRight size={16} />
+                                Return to My Study <ArrowRight size={16} />
                               </Link>
                             }
                           >

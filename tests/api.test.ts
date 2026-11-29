@@ -3,7 +3,7 @@ import handler from '../api/sync';
 import graph from '../api/graph';
 import configHandler from '../api/auth/config';
 import verifyHandler from '../api/auth/verify';
-import { emptyWorkspace } from '../shared/workspace';
+import { emptyWorkspace, legacyProjection, studyDelta } from '../shared/workspace';
 import type { Request, Response } from '../api/lib/http';
 import { verifyGoogleToken } from '../api/lib/auth';
 import { getUserData, saveUserData } from '../api/lib/storage';
@@ -32,8 +32,8 @@ beforeEach(() => {
 describe('authenticated sync endpoint', () => {
   it('uses only the verified identity and awaits durable commit', async () => {
     const res = response();
-    await handler(request({ protocol: 1, revision: 2, workspace: emptyWorkspace() }), res);
-    expect(saveUserData).toHaveBeenCalledWith('verified-user', emptyWorkspace(), 2);
+    await handler(request({ protocol: 2, revision: 2, workspace: emptyWorkspace() }), res);
+    expect(saveUserData).toHaveBeenCalledWith('verified-user', emptyWorkspace(), 2, {});
     expect(vi.mocked(upsertUser).mock.invocationCallOrder[0]).toBeLessThan(
       vi.mocked(saveUserData).mock.invocationCallOrder[0]
     );
@@ -42,13 +42,13 @@ describe('authenticated sync endpoint', () => {
   it('returns 409 on revision conflict', async () => {
     vi.mocked(saveUserData).mockResolvedValue(null);
     const res = response();
-    await handler(request({ protocol: 1, revision: 1, workspace: emptyWorkspace() }), res);
+    await handler(request({ protocol: 2, revision: 1, workspace: emptyWorkspace() }), res);
     expect(res.status).toHaveBeenCalledWith(409);
   });
   it('returns a failure when storage fails', async () => {
     vi.mocked(saveUserData).mockRejectedValue(new Error('private database detail'));
     const res = response();
-    await handler(request({ protocol: 1, revision: 2, workspace: emptyWorkspace() }), res);
+    await handler(request({ protocol: 2, revision: 2, workspace: emptyWorkspace() }), res);
     expect(res.status).toHaveBeenCalledWith(503);
     expect(JSON.stringify(vi.mocked(res.json).mock.calls)).not.toContain('private database');
   });
@@ -78,6 +78,36 @@ describe('authenticated sync endpoint', () => {
     await handler(huge, size);
     expect(size.status).toHaveBeenCalledWith(413);
     expect(saveUserData).not.toHaveBeenCalled();
+  });
+  it('acknowledges a replay without applying guest data a second time and preserves receipts on legacy saves', async () => {
+    const source = crypto.randomUUID(),
+      ws = emptyWorkspace();
+    const guest = { ...ws, favoriteTracks: { track: true } };
+    const claim = { source, first: 1, last: 3, changes: studyDelta(ws, guest) };
+    const first = response();
+    await handler(request({ protocol: 2, revision: 2, workspace: ws, claim }), first);
+    expect(saveUserData).toHaveBeenLastCalledWith(
+      'verified-user',
+      expect.objectContaining({ favoriteTracks: { track: true } }),
+      2,
+      { [source]: 3 }
+    );
+    const later = { ...ws, favoriteTracks: { track: false } };
+    vi.mocked(getUserData).mockResolvedValue({ revision: 4, workspace: later, receipts: { [source]: 3 } });
+    const replay = response();
+    await handler(request({ protocol: 2, revision: 4, workspace: later, claim }), replay);
+    expect(replay.json).toHaveBeenCalledWith(
+      expect.objectContaining({ ack: { source, last: 3 }, workspace: later })
+    );
+    const legacy = legacyProjection(later);
+    legacy.bookmarks = ['book'];
+    await handler(request({ protocol: 1, revision: 4, workspace: legacy }), response());
+    expect(saveUserData).toHaveBeenLastCalledWith(
+      'verified-user',
+      expect.objectContaining({ favoriteTracks: { track: false }, bookmarks: ['book'] }),
+      4,
+      { [source]: 3 }
+    );
   });
   it('retires unauthenticated curriculum writes', () => {
     const res = response();

@@ -100,30 +100,26 @@ describe('DocumentInkOverlay scroll freezing and drawing controls', () => {
     expect(unfrozenWheel.defaultPrevented).toBe(false);
   });
 
-  it('does not freeze wheel events inside dialogs or scratchpad panels', () => {
+  it('does not freeze wheel events inside dialogs or editable fields', () => {
     const { container } = mount();
     fireEvent.click(screen.getByRole('button', { name: 'Annotate' }));
     fireEvent.click(screen.getByTitle('Pen'));
 
-    // Create a mock dialog and scratchpad element inside the container
     const dialog = document.createElement('dialog');
     dialog.open = true;
     const dialogContent = document.createElement('div');
     dialog.appendChild(dialogContent);
     container.appendChild(dialog);
 
-    const scratchpad = document.createElement('div');
-    scratchpad.className = 'lecture-scratchpad-panel';
-    const scratchpadContent = document.createElement('textarea');
-    scratchpad.appendChild(scratchpadContent);
-    container.appendChild(scratchpad);
+    const textField = document.createElement('textarea');
+    container.appendChild(textField);
 
     const dialogWheel = new Event('wheel', { bubbles: true, cancelable: true });
     dialogContent.dispatchEvent(dialogWheel);
     expect(dialogWheel.defaultPrevented).toBe(false);
 
-    const scratchpadWheel = new Event('wheel', { bubbles: true, cancelable: true });
-    scratchpadContent.dispatchEvent(scratchpadWheel);
-    expect(scratchpadWheel.defaultPrevented).toBe(false);
+    const textFieldWheel = new Event('wheel', { bubbles: true, cancelable: true });
+    textField.dispatchEvent(textFieldWheel);
+    expect(textFieldWheel.defaultPrevented).toBe(false);
   });
 });

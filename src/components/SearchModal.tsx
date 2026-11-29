@@ -20,6 +20,8 @@ interface SearchModalProps {
   onClose: () => void;
 }
 
+const exampleSearches = ['Bayes', 'Group theory', 'Complexity theory', 'Entanglement'];
+
 export function SearchModal({ open, onClose }: SearchModalProps) {
   const [query, setQuery] = useState('');
   const [kind, setKind] = useState('all');
@@ -61,11 +63,12 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
     return data.notes.filter((note) => matchesStudyQuery(query, note.title, note.body));
   }, [query, data.notes]);
 
+  const totalMatches = topicMatches.length + lectureMatches.length + docMatches.length + noteMatches.length;
   const filters = [
     {
       id: 'all',
       label: 'All',
-      count: topicMatches.length + lectureMatches.length + docMatches.length + noteMatches.length
+      count: totalMatches
     },
     { id: 'topics', label: 'Topics', count: topicMatches.length },
     { id: 'lectures', label: 'Lectures', count: lectureMatches.length },
@@ -74,6 +77,12 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
   ];
   const resultCount = filters.find((filter) => filter.id === kind)!.count;
   const limit = kind === 'all' ? 4 : undefined;
+
+  function applySuggestion(suggestion: string) {
+    setQuery(suggestion);
+    setKind('all');
+    inputRef.current?.focus();
+  }
 
   if (!open) return null;
 
@@ -101,7 +110,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
               type="button"
               className="icon-button"
               aria-label="Clear search"
-              onClick={() => setQuery('')}
+              onClick={() => applySuggestion('')}
             >
               <X size={16} />
             </button>
@@ -121,15 +130,8 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
             </div>
             <p className="search-hint">Try a concept</p>
             <div className="search-suggestions">
-              {['Bayes', 'Group theory', 'Complexity theory', 'Entanglement'].map((suggestion) => (
-                <button
-                  key={suggestion}
-                  type="button"
-                  onClick={() => {
-                    setQuery(suggestion);
-                    setKind('all');
-                  }}
-                >
+              {exampleSearches.map((suggestion) => (
+                <button key={suggestion} type="button" onClick={() => applySuggestion(suggestion)}>
                   {suggestion}
                 </button>
               ))}
@@ -142,6 +144,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
                 <button
                   key={filter.id}
                   type="button"
+                  aria-label={`${filter.label} (${filter.count})`}
                   aria-pressed={kind === filter.id}
                   className={kind === filter.id ? 'selected' : ''}
                   onClick={() => setKind(filter.id)}
@@ -154,17 +157,39 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
             <p className="search-hint" role="status">
               {resultCount} {resultCount === 1 ? 'result' : 'results'} for “{query.trim()}”
             </p>
+            {resultCount === 0 && (
+              <div className="search-empty">
+                <img className="search-empty-mark" src="/icon.svg" width={44} height={44} alt="" />
+                {totalMatches > 0 ? (
+                  <>
+                    <h3>No matches in this filter</h3>
+                    <button
+                      type="button"
+                      className="button small secondary"
+                      onClick={() => applySuggestion(query)}
+                    >
+                      Show all results ({totalMatches})
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <h3>No matches found</h3>
+                    <p>Try a broader term or browse topics.</p>
+                    <div className="search-suggestions">
+                      {['algebra', 'quantum'].map((suggestion) => (
+                        <button key={suggestion} type="button" onClick={() => applySuggestion(suggestion)}>
+                          {suggestion}
+                        </button>
+                      ))}
+                    </div>
+                    <Link className="text-link" to="/topics" onClick={onClose}>
+                      Browse topics <ArrowUpRight size={14} aria-hidden="true" />
+                    </Link>
+                  </>
+                )}
+              </div>
+            )}
             <div className="search-results">
-              {resultCount === 0 && (
-                <div className="search-empty">
-                  <Search size={25} aria-hidden="true" />
-                  <strong>No matches here</strong>
-                  <p>
-                    Try a broader term
-                    {kind !== 'all' ? ' or switch to All results' : ', such as “algebra” or “quantum”'}.
-                  </p>
-                </div>
-              )}
               {(kind === 'all' || kind === 'topics') && topicMatches.length > 0 && (
                 <section aria-label="Topic results">
                   <div className="search-section-heading">

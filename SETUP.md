@@ -155,3 +155,9 @@ mod tests {
 - Run timing trials in release mode with `cargo run --release`. Report the build profile and what the timed call includes.
 - Put terminal output and file writes outside the timing region. For a 16-wire GHZ circuit, extend the Bell gate list with a CNOT from wire 0 to every other wire, then measure all wires.
 - Fix and report the seed. Check the total count and the possible records separately from the timing. This example measures a statevector baseline, with circuit evolution and cumulative-distribution setup on every call to `counts`.
+
+## Study workspace rollout
+
+The new client requests sync protocol 2. The API also serves protocol 1 to older installed clients. Release the API first and keep it available across frontend rollbacks. Guest study transfers start after interactive sign-in and can be disabled in Settings. Guest notes and drawings can be moved separately using a backup.
+
+See the [study release checks](docs/egm/paper-study-release-checks.md) for mixed-client, retry and paper recovery checks.

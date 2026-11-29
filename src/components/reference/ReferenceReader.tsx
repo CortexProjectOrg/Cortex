@@ -158,6 +158,7 @@ export function ReferenceReader() {
               onClick={() =>
                 update((current) => ({
                   ...current,
+                  referenceChoices: { ...current.referenceChoices, [id]: !bookmarked },
                   bookmarks: bookmarked
                     ? current.bookmarks.filter((item) => item !== id)
                     : [...current.bookmarks, id]
