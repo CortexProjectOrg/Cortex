@@ -25,6 +25,14 @@ export type SessionState = {
   needsRecovery: boolean;
 };
 
+const defaultRequest: typeof fetch = (input, init) => globalThis.fetch(input, init);
+function bindRequest(request: typeof fetch): typeof fetch {
+  if (typeof globalThis.fetch === 'function' && request === globalThis.fetch) {
+    return defaultRequest;
+  }
+  return (...args) => request(...args);
+}
+
 /** One instance owns one account. Its requests, acknowledgements and writes cannot reach another instance. */
 export class WorkspaceSession {
   state: SessionState = {
@@ -46,16 +54,19 @@ export class WorkspaceSession {
   private abort = new AbortController();
   private syncing: Promise<boolean> | null = null;
   private token: string | null = null;
+  private request: typeof fetch;
   constructor(
     readonly key: string,
     private repository: WorkspaceRepository,
-    private request: typeof fetch = fetch,
+    request: typeof fetch = defaultRequest,
     private unauthorized: () => void = () => {},
     private transfers?: {
       next(key: string): Promise<GuestClaim | undefined>;
       acknowledge(key: string, claim: GuestClaim): Promise<void>;
     }
-  ) {}
+  ) {
+    this.request = bindRequest(request);
+  }
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
     return () => {

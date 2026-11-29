@@ -36,15 +36,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     </AccountWorkspace>
   );
 }
+const browserFetch: typeof fetch = (input, init) => globalThis.fetch(input, init);
 function AccountWorkspace({ children, accountKey }: { children: ReactNode; accountKey: string }) {
   const { token, invalidateSession } = useAuth();
   const [session, setSession] = useState(
-    () => new WorkspaceSession(accountKey, repository, fetch, invalidateSession, transfers)
+    () => new WorkspaceSession(accountKey, repository, browserFetch, invalidateSession, transfers)
   );
   const state = useSyncExternalStore(session.subscribe, session.snapshot);
   useEffect(() => {
     // A fresh instance also makes StrictMode setup/cleanup safe.
-    const current = new WorkspaceSession(accountKey, repository, fetch, invalidateSession, transfers);
+    const current = new WorkspaceSession(accountKey, repository, browserFetch, invalidateSession, transfers);
     setSession(current);
     void current.load();
     return () => current.dispose();

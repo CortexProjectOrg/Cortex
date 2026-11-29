@@ -2,6 +2,7 @@ export interface GoogleIdentity {
   initialize(options: {
     client_id: string;
     auto_select: boolean;
+    use_fedcm_for_button?: boolean;
     callback: (response: { credential?: string }) => void;
   }): void;
   renderButton(
