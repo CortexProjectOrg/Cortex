@@ -1,17 +1,18 @@
-import { ArrowLeft, ArrowRight, Clock3 } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock3, StickyNote } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CURRENT_LECTURE_EDITION } from '../../shared/ink';
 import { ALL_LECTURES, getLectureEdition, LECTURE_MAP, LEGACY_LECTURE_MAP } from '../lib/curriculum';
 import { formatStudyTime } from '../lib/studyTime';
 import { parseInkData } from '../lib/ink';
 import { buildKnowledgeDAG, getKnowledgeDAG } from '../lib/knowledgeGraph';
-import { lectureRoute, makeNote } from '../lib/model';
+import { lectureRoute, makeNote, type Note } from '../lib/model';
 import { usePdfViewer } from '../lib/pdfViewerContext';
 import { FavoriteButton, LectureProgressButtons } from './ui/StudyControls';
 import { useWorkspace } from '../lib/workspace';
 import { lectureVisualPlacements, type LectureVisualSection } from '../lib/lectureVisualPlacements';
 import { retainedLectureCorrection } from '../lib/retainedLectureErrata';
+import { BlankNoteCanvas } from './BlankNoteCanvas';
 import { DocumentInkOverlay } from './DocumentInkOverlay';
 import { MarkdownView } from './MarkdownView';
 import { LectureDagPanel } from './reader/LectureDagPanel';
@@ -49,9 +50,26 @@ function ReadOnlyLectureSheet({ children, renderToolbar }: React.ComponentProps<
 
 function LectureReaderContent() {
   const { lectureId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const { data, update } = useWorkspace();
   const { openPaper } = usePdfViewer();
+
+  const blankPageOpen = searchParams.get('canvas') === '1';
+  const setBlankPageOpen = useCallback(
+    (open: boolean) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (open) next.set('canvas', '1');
+          else next.delete('canvas');
+          return next;
+        },
+        { preventScrollReset: true }
+      );
+    },
+    [setSearchParams]
+  );
 
   const currentLecture = (lectureId && LECTURE_MAP.get(lectureId)) || ALL_LECTURES[0];
   const attachedNotes = data.notes.filter(
@@ -101,6 +119,7 @@ function LectureReaderContent() {
 
   const [draftNote] = useState(() => ({ ...makeNote(`Notes: ${lecture.title}`), lectureId: lecture.id }));
   const activeNote = attachedNote ?? draftNote;
+  const hasBlankNotes = Boolean(parseInkData(activeNote.inkData)?.strokes.length);
 
   const legacyLayout = version < 3;
 
@@ -116,26 +135,64 @@ function LectureReaderContent() {
     window.scrollTo(0, 0);
   }, [lecture.id, update]);
 
-  const saveLectureInk = useCallback(
-    (lectureInk: string) => {
+  // Fast keyboard shortcut ('N') to toggle the blank notes canvas
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      const target = e.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || target.closest('input, textarea, select'))
+      )
+        return;
+      if (
+        (e.key === 'n' || e.key === 'N') &&
+        !e.defaultPrevented &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !document.querySelector('dialog[open]')
+      ) {
+        e.preventDefault();
+        setBlankPageOpen(!blankPageOpen);
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [blankPageOpen, setBlankPageOpen]);
+
+  const saveAttachedNotePatch = useCallback(
+    (patch: Partial<Note>) => {
       update((cur) => {
-        const annotation = { lectureInk, updatedAt: new Date().toISOString() };
-        const found = cur.notes.some((n) => n.id === activeNote.id);
-        if (found) {
+        const updatedAt = new Date().toISOString();
+        const existing = cur.notes.find(
+          (n) => n.id === activeNote.id || n.lectureId === lecture.id || n.documentId === lecture.id
+        );
+        if (existing) {
           return {
             ...cur,
-            notes: cur.notes.map((n) => (n.id === activeNote.id ? { ...n, ...annotation } : n))
-          };
-        } else {
-          // If note was virtual, insert it
-          return {
-            ...cur,
-            notes: [{ ...activeNote, ...annotation }, ...cur.notes]
+            notes: cur.notes.map((n) => (n.id === existing.id ? { ...n, ...patch, updatedAt } : n))
           };
         }
+        if (patch.inkData === undefined && patch.lectureInk === undefined && !patch.body?.trim()) {
+          return cur;
+        }
+        return {
+          ...cur,
+          notes: [{ ...activeNote, ...patch, updatedAt }, ...cur.notes]
+        };
       });
     },
-    [activeNote, update]
+    [activeNote, lecture.id, update]
+  );
+
+  const saveLectureInk = useCallback(
+    (lectureInk: string) => saveAttachedNotePatch({ lectureInk }),
+    [saveAttachedNotePatch]
+  );
+
+  const saveBlankInk = useCallback(
+    (inkData: string | undefined) => saveAttachedNotePatch({ inkData }),
+    [saveAttachedNotePatch]
   );
 
   const renderToolbar = (annotationControls: React.ReactNode) => (
@@ -153,6 +210,16 @@ function LectureReaderContent() {
           )}
           <LectureProgressButtons id={lecture.id} />
           <FavoriteButton id={lecture.id} title={lecture.title} />
+          <button
+            type="button"
+            className={`button small ${hasBlankNotes ? 'soft' : 'secondary'} blank-page-toggle`}
+            aria-pressed={blankPageOpen}
+            title="Switch to blank canvas page (Shortcut: N)"
+            onClick={() => setBlankPageOpen(true)}
+          >
+            <StickyNote size={15} aria-hidden="true" />
+            <span>Blank page</span>
+          </button>
 
           {annotationControls}
         </div>
@@ -187,247 +254,272 @@ function LectureReaderContent() {
   );
 
   return (
-    <div className="reading-layout">
-      <div className="reading-main">
-        <LectureSheet
-          key={lecture.id + '-' + version}
-          initialData={activeNote.lectureInk}
-          legacyLayout={legacyLayout}
-          contentVersion={version}
-          onChange={saveLectureInk}
-          renderToolbar={renderToolbar}
-        >
-          {/* Column 1: Main Lecture Text & Derivations (640px invariant width) */}
-          <article className="article sheet-content-column" ref={articleRef} style={{ position: 'relative' }}>
-            <header className="article-heading">
-              <div className="article-meta">
-                <span className="eyebrow">
-                  TOPIC {topic.number}: {topic.title.toUpperCase()} · {originalContent ? '4H PACK' : 'PACK'}{' '}
-                  {lecture.packNumber}, SLOT {lecture.packSlot}
-                </span>
-                <span>
-                  <Clock3 size={13} />{' '}
-                  {legacyLayout
-                    ? '60 min true effort'
-                    : originalContent
-                      ? '60 min'
-                      : `~${formatStudyTime(lecture.durationMinutes)}`}
-                </span>
-              </div>
-              <h1>{lecture.title}</h1>
-              {legacyLayout && (
-                <p
+    <>
+      <div className="reading-layout" inert={blankPageOpen}>
+        <div className="reading-main">
+          <LectureSheet
+            key={lecture.id + '-' + version}
+            initialData={activeNote.lectureInk}
+            legacyLayout={legacyLayout}
+            contentVersion={version}
+            onChange={saveLectureInk}
+            renderToolbar={renderToolbar}
+          >
+            {/* Column 1: Main Lecture Text & Derivations (640px invariant width) */}
+            <article
+              className="article sheet-content-column"
+              ref={articleRef}
+              style={{ position: 'relative' }}
+            >
+              <header className="article-heading">
+                <div className="article-meta">
+                  <span className="eyebrow">
+                    TOPIC {topic.number}: {topic.title.toUpperCase()} · {originalContent ? '4H PACK' : 'PACK'}{' '}
+                    {lecture.packNumber}, SLOT {lecture.packSlot}
+                  </span>
+                  <span>
+                    <Clock3 size={13} />{' '}
+                    {legacyLayout
+                      ? '60 min true effort'
+                      : originalContent
+                        ? '60 min'
+                        : `~${formatStudyTime(lecture.durationMinutes)}`}
+                  </span>
+                </div>
+                <h1>{lecture.title}</h1>
+                {legacyLayout && (
+                  <p
+                    style={{
+                      fontSize: '17px',
+                      color: 'var(--muted)',
+                      lineHeight: '1.5',
+                      margin: '12px 0 20px'
+                    }}
+                  >
+                    {lecture.subtitle}
+                  </p>
+                )}
+                <div className="article-rule" />
+              </header>
+
+              {/* Central Question Callout */}
+              <div
+                style={{
+                  background: 'var(--soft, #e9eee3)',
+                  borderLeft: '4px solid var(--accent, #3a5d49)',
+                  padding: '18px 24px',
+                  borderRadius: '0 8px 8px 0',
+                  marginBottom: '28px'
+                }}
+              >
+                <span
                   style={{
-                    fontSize: '17px',
-                    color: 'var(--muted)',
-                    lineHeight: '1.5',
-                    margin: '12px 0 20px'
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    letterSpacing: '1px',
+                    color: 'var(--accent)',
+                    display: 'block',
+                    marginBottom: '4px'
                   }}
                 >
-                  {lecture.subtitle}
+                  {legacyLayout ? 'CORE QUESTION' : 'Key question'}
+                </span>
+                <p
+                  style={{
+                    fontSize: '16px',
+                    fontFamily: 'var(--serif)',
+                    margin: 0,
+                    color: 'var(--ink)'
+                  }}
+                >
+                  {lecture.question}
                 </p>
-              )}
-              <div className="article-rule" />
-            </header>
+              </div>
 
-            {/* Central Question Callout */}
-            <div
-              style={{
-                background: 'var(--soft, #e9eee3)',
-                borderLeft: '4px solid var(--accent, #3a5d49)',
-                padding: '18px 24px',
-                borderRadius: '0 8px 8px 0',
-                marginBottom: '28px'
-              }}
-            >
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  letterSpacing: '1px',
-                  color: 'var(--accent)',
-                  display: 'block',
-                  marginBottom: '4px'
-                }}
-              >
-                {legacyLayout ? 'CORE QUESTION' : 'Key question'}
-              </span>
-              <p
-                style={{
-                  fontSize: '16px',
-                  fontFamily: 'var(--serif)',
-                  margin: 0,
-                  color: 'var(--ink)'
-                }}
-              >
-                {lecture.question}
-              </p>
-            </div>
-
-            {legacyLayout ? (
-              <>
-                {/* Knowledge Tree & Dependency DAG Panel */}
-                {dagNode && (
-                  <LectureDagPanel
-                    dagNode={dagNode}
-                    dag={dag}
-                    lectureId={lecture.id}
-                    completedLectures={data.completedLectures}
-                  />
-                )}
-
-                {/* Theoretical Citations & Primary Formulas Panel */}
-                <TheoreticalCitationsPanel citations={lecture.theoreticalCitations} onOpenPaper={openPaper} />
-              </>
-            ) : (
-              <div className="reader-details">
-                <details>
-                  <summary>Prerequisites and related lectures</summary>
+              {legacyLayout ? (
+                <>
+                  {/* Knowledge Tree & Dependency DAG Panel */}
                   {dagNode && (
                     <LectureDagPanel
                       dagNode={dagNode}
                       dag={dag}
                       lectureId={lecture.id}
                       completedLectures={data.completedLectures}
-                      concise
-                      showClosure={currentEdition}
                     />
                   )}
-                </details>
-                <details>
-                  <summary>Formulas and citations</summary>
+
+                  {/* Theoretical Citations & Primary Formulas Panel */}
                   <TheoreticalCitationsPanel
                     citations={lecture.theoreticalCitations}
                     onOpenPaper={openPaper}
-                    concise
-                    showSourceLinks={currentEdition}
                   />
-                </details>
-              </div>
-            )}
+                </>
+              ) : (
+                <div className="reader-details">
+                  <details>
+                    <summary>Prerequisites and related lectures</summary>
+                    {dagNode && (
+                      <LectureDagPanel
+                        dagNode={dagNode}
+                        dag={dag}
+                        lectureId={lecture.id}
+                        completedLectures={data.completedLectures}
+                        concise
+                        showClosure={currentEdition}
+                      />
+                    )}
+                  </details>
+                  <details>
+                    <summary>Formulas and citations</summary>
+                    <TheoreticalCitationsPanel
+                      citations={lecture.theoreticalCitations}
+                      onOpenPaper={openPaper}
+                      concise
+                      showSourceLinks={currentEdition}
+                    />
+                  </details>
+                </div>
+              )}
 
-            {/* Section 1: Motivation */}
-            <section style={{ marginBottom: '32px' }}>
-              <h2 style={{ fontFamily: 'var(--serif)', fontSize: '24px', marginBottom: '12px' }}>
-                {legacyLayout ? '1. Motivation & Mathematical Invariants' : 'Overview'}
-              </h2>
-              <p style={{ fontSize: '15px', lineHeight: '1.8', color: 'var(--ink)' }}>
-                {lecture.content.motivation}
-              </p>
-            </section>
-
-            {/* Section 2: Mathematical Theory & Derivation */}
-            <section style={{ marginBottom: '36px' }}>
-              <h2 style={{ fontFamily: 'var(--serif)', fontSize: '24px', marginBottom: '16px' }}>
-                {legacyLayout ? '2. Theory & Formal Derivations' : 'Theory'}
-              </h2>
-              <MarkdownView source={lecture.content.theory} insertions={visualInsertions('theory')} />
-            </section>
-
-            {/* Section 3: Worked Example */}
-            <section
-              style={{
-                background: 'var(--surface)',
-                border: '1px solid var(--line, #e2e4da)',
-                borderRadius: '9px',
-                padding: '24px',
-                marginBottom: '36px'
-              }}
-            >
-              <h2 style={{ fontFamily: 'var(--serif)', fontSize: '22px', marginBottom: '14px' }}>
-                {legacyLayout ? '3. Step-by-Step Worked Example' : 'Worked example'}
-              </h2>
-              <MarkdownView
-                source={lecture.content.workedExample}
-                insertions={visualInsertions('workedExample')}
-              />
-            </section>
-
-            {/* Section 4: Canonical Systems Architecture */}
-            <SystemsArchitecturePanel
-              legacyLayout={legacyLayout}
-              codeReferences={lecture.codeReferences}
-              implementationChoices={lecture.implementationChoices}
-              codeWalkthrough={lecture.content.codeWalkthrough}
-              labelIllustrative={currentEdition}
-            />
-
-            {/* Section 5: Associated Research Papers */}
-            <PrimaryLiteraturePanel
-              legacyLayout={legacyLayout}
-              paperReferences={lecture.paperReferences}
-              onOpenPaper={openPaper}
-            />
-
-            {/* Section 6: Exercise */}
-            <section
-              style={{
-                background: 'var(--surface)',
-                border: '1px solid #d9decb',
-                borderRadius: '9px',
-                padding: '24px',
-                marginBottom: '40px'
-              }}
-            >
-              <h2 style={{ fontFamily: 'var(--serif)', fontSize: '22px', marginBottom: '12px' }}>
-                {legacyLayout ? '6. Paper & Pencil Exercise — Test Your Understanding' : 'Exercise'}
-              </h2>
-              {legacyLayout && (
-                <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '12px' }}>
-                  Use Annotate to work through this exercise on the page.
+              {/* Section 1: Motivation */}
+              <section style={{ marginBottom: '32px' }}>
+                <h2 style={{ fontFamily: 'var(--serif)', fontSize: '24px', marginBottom: '12px' }}>
+                  {legacyLayout ? '1. Motivation & Mathematical Invariants' : 'Overview'}
+                </h2>
+                <p style={{ fontSize: '15px', lineHeight: '1.8', color: 'var(--ink)' }}>
+                  {lecture.content.motivation}
                 </p>
-              )}
-              <MarkdownView source={lecture.content.exercise} />
-              {currentEdition && lecture.content.reflectionPrompts.length > 0 && (
-                <details data-reading-only>
-                  <summary>Reflection questions</summary>
-                  <ul>
-                    {lecture.content.reflectionPrompts.map((prompt) => (
-                      <li key={prompt}>{prompt}</li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-            </section>
+              </section>
 
-            {/* Bottom Navigation */}
-            <div className="reader-pagination">
-              {prevLecture ? (
-                <Link
-                  title={prevLecture.title}
-                  className="button secondary"
-                  to={lectureRoute(prevLecture.topicId, prevLecture.id)}
-                >
-                  <ArrowLeft size={16} /> Previous lecture
-                </Link>
-              ) : (
-                <span />
-              )}
+              {/* Section 2: Mathematical Theory & Derivation */}
+              <section style={{ marginBottom: '36px' }}>
+                <h2 style={{ fontFamily: 'var(--serif)', fontSize: '24px', marginBottom: '16px' }}>
+                  {legacyLayout ? '2. Theory & Formal Derivations' : 'Theory'}
+                </h2>
+                <MarkdownView source={lecture.content.theory} insertions={visualInsertions('theory')} />
+              </section>
 
-              <LectureProgressButtons id={lecture.id} completionOnly />
+              {/* Section 3: Worked Example */}
+              <section
+                style={{
+                  background: 'var(--surface)',
+                  border: '1px solid var(--line, #e2e4da)',
+                  borderRadius: '9px',
+                  padding: '24px',
+                  marginBottom: '36px'
+                }}
+              >
+                <h2 style={{ fontFamily: 'var(--serif)', fontSize: '22px', marginBottom: '14px' }}>
+                  {legacyLayout ? '3. Step-by-Step Worked Example' : 'Worked example'}
+                </h2>
+                <MarkdownView
+                  source={lecture.content.workedExample}
+                  insertions={visualInsertions('workedExample')}
+                />
+              </section>
 
-              {nextLecture ? (
-                <button
-                  type="button"
-                  className="button primary"
-                  onClick={() => {
-                    navigate(lectureRoute(nextLecture.topicId, nextLecture.id));
-                  }}
-                >
-                  Next lecture <ArrowRight size={16} />
-                </button>
-              ) : (
-                <Link className="button primary" to="/path">
-                  Study path <ArrowRight size={16} />
-                </Link>
-              )}
-            </div>
-          </article>
+              {/* Section 4: Canonical Systems Architecture */}
+              <SystemsArchitecturePanel
+                legacyLayout={legacyLayout}
+                codeReferences={lecture.codeReferences}
+                implementationChoices={lecture.implementationChoices}
+                codeWalkthrough={lecture.content.codeWalkthrough}
+                labelIllustrative={currentEdition}
+              />
 
-          {/* Column 2: Dedicated Preserved Margin Column (240px invariant width) */}
-          <LectureMarginGutter legacyLayout={legacyLayout} />
-        </LectureSheet>
+              {/* Section 5: Associated Research Papers */}
+              <PrimaryLiteraturePanel
+                legacyLayout={legacyLayout}
+                paperReferences={lecture.paperReferences}
+                onOpenPaper={openPaper}
+              />
+
+              {/* Section 6: Exercise */}
+              <section
+                style={{
+                  background: 'var(--surface)',
+                  border: '1px solid #d9decb',
+                  borderRadius: '9px',
+                  padding: '24px',
+                  marginBottom: '40px'
+                }}
+              >
+                <h2 style={{ fontFamily: 'var(--serif)', fontSize: '22px', marginBottom: '12px' }}>
+                  {legacyLayout ? '6. Paper & Pencil Exercise — Test Your Understanding' : 'Exercise'}
+                </h2>
+                {legacyLayout && (
+                  <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '12px' }}>
+                    Use Annotate to work through this exercise on the page.
+                  </p>
+                )}
+                <MarkdownView source={lecture.content.exercise} />
+                {currentEdition && lecture.content.reflectionPrompts.length > 0 && (
+                  <details data-reading-only>
+                    <summary>Reflection questions</summary>
+                    <ul>
+                      {lecture.content.reflectionPrompts.map((prompt) => (
+                        <li key={prompt}>{prompt}</li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+              </section>
+
+              {/* Bottom Navigation */}
+              <div className="reader-pagination">
+                {prevLecture ? (
+                  <Link
+                    title={prevLecture.title}
+                    className="button secondary"
+                    to={lectureRoute(prevLecture.topicId, prevLecture.id)}
+                  >
+                    <ArrowLeft size={16} /> Previous lecture
+                  </Link>
+                ) : (
+                  <span />
+                )}
+
+                <LectureProgressButtons id={lecture.id} completionOnly />
+
+                {nextLecture ? (
+                  <button
+                    type="button"
+                    className="button primary"
+                    onClick={() => {
+                      navigate(lectureRoute(nextLecture.topicId, nextLecture.id));
+                    }}
+                  >
+                    Next lecture <ArrowRight size={16} />
+                  </button>
+                ) : (
+                  <Link className="button primary" to="/path">
+                    Study path <ArrowRight size={16} />
+                  </Link>
+                )}
+              </div>
+            </article>
+
+            {/* Column 2: Dedicated Preserved Margin Column (240px invariant width) */}
+            <LectureMarginGutter legacyLayout={legacyLayout} />
+          </LectureSheet>
+        </div>
       </div>
-    </div>
+      {blankPageOpen && (
+        <BlankNoteCanvas
+          key={lecture.id}
+          initialData={activeNote.inkData}
+          defaultPattern={data.preferences?.canvasPattern ?? 'grid'}
+          defaultTone={data.preferences?.canvasTone ?? 'auto'}
+          onChange={saveBlankInk}
+          onPreferencesChange={({ pattern, tone }) =>
+            update((cur) => ({
+              ...cur,
+              preferences: { ...cur.preferences, canvasPattern: pattern, canvasTone: tone }
+            }))
+          }
+          onClose={() => setBlankPageOpen(false)}
+        />
+      )}
+    </>
   );
 }

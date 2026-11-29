@@ -3,6 +3,7 @@ import {
   CANONICAL_PAGE_GEOMETRY,
   deserializeInkPayload,
   serializeInk,
+  type InkCanvasMeta,
   type InkStroke,
   type InkVisualizationMeta,
   type TextAnnotation
@@ -42,7 +43,8 @@ export function useAnnotationHistory(
   onChange?: (data: string) => void,
   width = 960,
   height = 1600,
-  visualization: InkVisualizationMeta = CANONICAL_PAGE_GEOMETRY
+  visualization: InkVisualizationMeta | null = CANONICAL_PAGE_GEOMETRY,
+  canvas?: InkCanvasMeta
 ) {
   const [history, setHistory] = useState<AnnotationHistory>(() => ({
     present: deserializeInkPayload(initialData),
@@ -70,12 +72,13 @@ export function useAnnotationHistory(
         next.present.strokes,
         width,
         height,
-        visualization,
-        next.present.textAnnotations
+        visualization ?? undefined,
+        next.present.textAnnotations,
+        canvas
       );
       onChange?.(emitted.current);
     },
-    [onChange, width, height, visualization]
+    [onChange, width, height, visualization, canvas]
   );
   return { ...history.present, canUndo: history.past.length > 0, canRedo: history.future.length > 0, apply };
 }

@@ -108,5 +108,31 @@ it('opens a legacy note in the Notebook and keeps its saved lecture edition', ()
 
   expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Note body' }).value).toBe(note.body);
   expect(screen.getByRole('link', { name: /Annotated$/ }).getAttribute('href')).toBe(readerPath);
+  expect(screen.getByRole('link', { name: /Open blank page/ }).getAttribute('href')).toBe(
+    `${readerPath}?canvas=1`
+  );
   expect(workspace.data.notes).toEqual([note]);
+});
+
+it('toggles from a lecture into the distraction-free blank notes page and persists notes locally to the lecture', () => {
+  const { container } = openReader();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Blank page' }));
+  expect(container.querySelector('.reading-layout')?.hasAttribute('inert')).toBe(true);
+  expect(screen.getByRole('region', { name: 'Blank notes canvas' })).toBeTruthy();
+
+  const canvasSvg = container.querySelector('svg.blank-canvas-surface')!;
+  fireEvent.pointerDown(canvasSvg, { pointerId: 1, button: 0, pointerType: 'pen', clientX: 60, clientY: 70 });
+  fireEvent.pointerMove(canvasSvg, { pointerId: 1, pointerType: 'pen', clientX: 160, clientY: 110 });
+  fireEvent.pointerUp(canvasSvg, { pointerId: 1, pointerType: 'pen', clientX: 160, clientY: 110 });
+
+  expect(workspace.data.notes).toHaveLength(1);
+  const [note] = workspace.data.notes;
+  expect(note.lectureId).toBe(lecture.id);
+  expect(parseInkData(note.inkData)?.strokes).toHaveLength(1);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Back to lecture' }));
+  expect(screen.queryByRole('region', { name: 'Blank notes canvas' })).toBeNull();
+  expect(container.querySelector('.reading-layout')?.hasAttribute('inert')).toBe(false);
+  expect(screen.getByRole('link', { name: 'Open lecture notes' })).toBeTruthy();
 });

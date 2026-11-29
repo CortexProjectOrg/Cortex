@@ -327,11 +327,19 @@ export function NotebookView() {
               />
 
               {selectedLecture && (
-                <Link className="text-link" to={lectureRoute(selectedLecture.topicId, selectedLecture.id)}>
-                  {selectedLecture.title}
-                  {selectedNote.lectureInk ? ' · Annotated' : ''}
-                  <ArrowUpRight size={14} />
-                </Link>
+                <div className="notebook-lecture-links">
+                  <Link className="text-link" to={lectureRoute(selectedLecture.topicId, selectedLecture.id)}>
+                    {selectedLecture.title}
+                    {selectedNote.lectureInk ? ' · Annotated' : ''}
+                    <ArrowUpRight size={14} />
+                  </Link>
+                  <Link
+                    className="text-link"
+                    to={`${lectureRoute(selectedLecture.topicId, selectedLecture.id)}?canvas=1`}
+                  >
+                    Open blank page <ArrowUpRight size={14} />
+                  </Link>
+                </div>
               )}
 
               {/* Tablet Pen Drawing Canvas */}
