@@ -290,7 +290,8 @@ export function NotebookView() {
                   </span>
                   <button
                     type="button"
-                    className="icon-button small"
+                    className="icon-button"
+                    aria-label="Export Markdown"
                     title="Export Markdown"
                     onClick={exportNote}
                   >
@@ -298,7 +299,8 @@ export function NotebookView() {
                   </button>
                   <button
                     type="button"
-                    className="icon-button small"
+                    className="icon-button"
+                    aria-label="Delete note"
                     title="Delete Note"
                     onClick={deleteActiveNote}
                   >

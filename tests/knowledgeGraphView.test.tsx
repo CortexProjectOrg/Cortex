@@ -58,26 +58,51 @@ it('opens info and follows a neighbor without moving or selecting the canvas', (
   expect(document.activeElement).toBe(opener);
   expect(canvas.innerHTML).toBe(before);
 });
-it('expands just the requested direction and can collapse it again', () => {
+it('expands only direct connections on the canvas and marks derived nodes visually without bypass edges', () => {
   mount();
+  const canvas = screen.getByRole('group', { name: 'Lecture connections' });
   const node = screen.getByRole('article', { name: groupsTitle });
   const next = within(node).getByRole('button', { name: /Next lectures for/ });
   const before = screen.getAllByRole('article').length;
   fireEvent.click(next);
   expect(next.getAttribute('aria-expanded')).toBe('true');
   expect(screen.getAllByRole('article').length).toBeGreaterThanOrEqual(before);
+  const finiteFields = screen.getByRole('article', { name: /Finite Fields/ });
+  expect(finiteFields.getAttribute('data-relation')).toBe('indirect');
+  const edges = [...canvas.querySelectorAll('path[marker-end]')];
+  expect(edges.some((p) => p.getAttribute('data-edge') === `${rootId}->L03-finite-fields-gf2-gfp`)).toBe(
+    false
+  );
+  expect(edges.some((p) => p.getAttribute('data-edge') === `${rootId}->L02-groups-modular-arithmetic`)).toBe(
+    true
+  );
   fireEvent.click(next);
   expect(screen.getAllByRole('article')).toHaveLength(before);
 });
-it('migrates old focus links and lists every direct neighbor on demand', () => {
+it('supports Expand tree and 1-Hop reset controls in the canvas toolbar', () => {
+  mount();
+  const before = screen.getAllByRole('article').length;
+  fireEvent.click(screen.getByRole('button', { name: 'Expand tree' }));
+  expect(screen.getAllByRole('article').length).toBeGreaterThan(before);
+  const reset = screen.getByRole('button', { name: '1-Hop' });
+  fireEvent.click(reset);
+  expect(screen.getAllByRole('article')).toHaveLength(before);
+});
+it('migrates old focus links, keeps derived connections separate, and lists every direct neighbor on demand', () => {
   mount('/tree?focus=' + rootId);
-  const lane = within(screen.getByRole('region', { name: 'Next lectures' }));
-  expect(lane.getAllByRole('button', { name: /^Explore / })).toHaveLength(4);
-  fireEvent.click(lane.getByRole('button', { name: /Show all connections/ }));
-  expect(lane.getAllByRole('button', { name: /^Explore / }).length).toBeGreaterThan(4);
-  fireEvent.click(lane.getByRole('button', { name: 'Explore ' + groupsTitle }));
+  const rootLane = within(screen.getByRole('region', { name: 'Next lectures' }));
+  expect(rootLane.getAllByRole('button', { name: /^Explore / })).toHaveLength(2);
+  expect(screen.getByText(/Indirect connections \(derived/)).toBeTruthy();
+  fireEvent.click(rootLane.getByRole('button', { name: 'Explore ' + groupsTitle }));
   expect(screen.getByRole('heading', { name: groupsTitle })).toBeTruthy();
   expect(screen.getByText('Compare a starting lecture')).toBeTruthy();
+
+  cleanup();
+  mount('/tree?focus=L13-density-matrices-mixed-states');
+  const densityLane = within(screen.getByRole('region', { name: 'Next lectures' }));
+  expect(densityLane.getAllByRole('button', { name: /^Explore / })).toHaveLength(4);
+  fireEvent.click(densityLane.getByRole('button', { name: /Show all connections/ }));
+  expect(densityLane.getAllByRole('button', { name: /^Explore / }).length).toBeGreaterThan(4);
 });
 it('gives the paper parameter precedence over a focused lecture', () => {
   mount('/tree?focus=' + rootId + '&study=paper');

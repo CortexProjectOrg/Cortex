@@ -367,9 +367,14 @@ export function getKnowledgeDAG(): KnowledgeDAG {
 }
 
 const studyGraphs = new WeakMap<KnowledgeDAG, StudyGraph>();
+const directStudyGraphs = new WeakMap<KnowledgeDAG, StudyGraph>();
 
-export function projectCatalogStudyGraph(dag: KnowledgeDAG): StudyGraph {
-  const existing = studyGraphs.get(dag);
+function projectCatalogGraph(
+  dag: KnowledgeDAG,
+  cache: WeakMap<KnowledgeDAG, StudyGraph>,
+  selectPrereqs: (node: GraphNode) => readonly string[]
+): StudyGraph {
+  const existing = cache.get(dag);
   if (existing) return existing;
   const graph = buildStudyGraph(
     dag.nodeList.map((node) => ({
@@ -381,11 +386,20 @@ export function projectCatalogStudyGraph(dag: KnowledgeDAG): StudyGraph {
       minutes: node.durationMinutes ?? null
     })),
     dag.nodeList.flatMap((node) =>
-      node.rawPrerequisites.map((id) => ({ prerequisiteId: id, dependentId: node.id, sources: ['catalog'] }))
+      selectPrereqs(node).map((id) => ({ prerequisiteId: id, dependentId: node.id, sources: ['catalog'] }))
     )
   );
-  studyGraphs.set(dag, graph);
+  cache.set(dag, graph);
   return graph;
+}
+
+export function projectCatalogStudyGraph(dag: KnowledgeDAG): StudyGraph {
+  return projectCatalogGraph(dag, studyGraphs, (node) => node.rawPrerequisites);
+}
+
+/** Projects the transitively reduced catalog DAG (direct edges only, omitting derived connections). */
+export function projectDirectCatalogStudyGraph(dag: KnowledgeDAG): StudyGraph {
+  return projectCatalogGraph(dag, directStudyGraphs, (node) => node.prerequisites);
 }
 
 export function computeNodeReadiness(
