@@ -21,6 +21,7 @@ import { PrimaryLiteraturePanel } from './reader/PrimaryLiteraturePanel';
 import { SystemsArchitecturePanel } from './reader/SystemsArchitecturePanel';
 import { TheoreticalCitationsPanel } from './reader/TheoreticalCitationsPanel';
 import { LectureWidget } from './reader/LectureWidget';
+import { useStickyModeActions } from './reader/useStickyModeActions';
 
 export function LectureReader() {
   const { topicId, lectureId } = useParams();
@@ -200,6 +201,11 @@ function LectureReaderContent() {
     [saveAttachedNotePatch]
   );
 
+  const stickyModeActions = useStickyModeActions({
+    disabled: blankPageOpen,
+    resetKey: `${lecture.id}-${version}-${readingCorrected ? 'readonly' : 'ink'}`
+  });
+
   const renderToolbar = (annotationControls: React.ReactNode) => (
     <>
       <div className="reader-toolbar lecture-reader-toolbar">
@@ -215,18 +221,29 @@ function LectureReaderContent() {
           )}
           <LectureProgressButtons id={lecture.id} />
           <FavoriteButton id={lecture.id} title={lecture.title} />
-          <button
-            type="button"
-            className={`button small ${hasBlankNotes ? 'soft' : 'secondary'} blank-page-toggle`}
-            aria-pressed={blankPageOpen}
-            title="Switch to blank canvas page (Shortcut: N)"
-            onClick={() => setBlankPageOpen(true)}
+          <div
+            ref={stickyModeActions.slotRef}
+            className="reader-mode-actions-slot"
+            style={stickyModeActions.slotStyle}
           >
-            <StickyNote size={15} aria-hidden="true" />
-            <span>Blank page</span>
-          </button>
+            <div
+              ref={stickyModeActions.actionsRef}
+              className={`reader-mode-actions${stickyModeActions.floating ? ' is-floating' : ''}`}
+            >
+              <button
+                type="button"
+                className={`button small ${hasBlankNotes ? 'soft' : 'secondary'} blank-page-toggle`}
+                aria-pressed={blankPageOpen}
+                title="Switch to blank canvas page (Shortcut: N)"
+                onClick={() => setBlankPageOpen(true)}
+              >
+                <StickyNote size={15} aria-hidden="true" />
+                <span>Blank page</span>
+              </button>
 
-          {annotationControls}
+              {annotationControls}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -261,7 +278,10 @@ function LectureReaderContent() {
   return (
     <>
       <div className="reading-layout" inert={blankPageOpen}>
-        <div className="reading-main">
+        <div
+          className={`reading-main${stickyModeActions.floating ? ' has-floating-mode-actions' : ''}`}
+          style={stickyModeActions.containerStyle}
+        >
           <LectureSheet
             key={lecture.id + '-' + version}
             initialData={activeNote.lectureInk}

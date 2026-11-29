@@ -136,3 +136,88 @@ it('toggles from a lecture into the distraction-free blank notes page and persis
   expect(container.querySelector('.reading-layout')?.hasAttribute('inert')).toBe(false);
   expect(screen.getByRole('link', { name: 'Open lecture notes' })).toBeTruthy();
 });
+
+it('keeps Blank page and Annotate actions floating while scrolled and docks them back at the top', () => {
+  const { container } = openReader();
+  const readingMain = container.querySelector<HTMLElement>('.reading-main')!;
+  const slot = container.querySelector<HTMLElement>('.reader-mode-actions-slot')!;
+  const actions = container.querySelector<HTMLElement>('.reader-mode-actions')!;
+
+  let slotTop = 88;
+  let pillHeight = 46;
+  vi.spyOn(slot, 'getBoundingClientRect').mockImplementation(
+    () =>
+      ({
+        top: slotTop,
+        bottom: slotTop + 39,
+        left: 720,
+        right: 930,
+        width: 210,
+        height: 39,
+        x: 720,
+        y: slotTop,
+        toJSON: () => ({})
+      }) as DOMRect
+  );
+  vi.spyOn(actions, 'getBoundingClientRect').mockImplementation(
+    () =>
+      ({
+        top: 12,
+        bottom: 12 + pillHeight,
+        left: 720,
+        right: 930,
+        width: 210,
+        height: pillHeight,
+        x: 720,
+        y: 12,
+        toJSON: () => ({})
+      }) as DOMRect
+  );
+
+  expect(actions.classList.contains('is-floating')).toBe(false);
+  expect(readingMain.classList.contains('has-floating-mode-actions')).toBe(false);
+
+  try {
+    // Scroll down past the top toolbar
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 320 });
+    slotTop = -48;
+    fireEvent.scroll(window);
+
+    expect(actions.classList.contains('is-floating')).toBe(true);
+    expect(readingMain.classList.contains('has-floating-mode-actions')).toBe(true);
+    expect(readingMain.style.getPropertyValue('--floating-actions-height')).toBe('46px');
+    expect(slot.style.minHeight).toBe('39px');
+    expect(within(actions).getByRole('button', { name: 'Blank page' })).toBeTruthy();
+    expect(within(actions).getByRole('button', { name: 'Annotate' })).toBeTruthy();
+
+    // Toggle Annotate and Actual size / Fit page directly from the floating pill
+    pillHeight = 52;
+    fireEvent.click(within(actions).getByRole('button', { name: 'Annotate' }));
+    fireEvent(window, new Event('resize'));
+    const fitToggle = within(actions).getByRole('button', { name: 'Actual size' });
+    fireEvent.click(fitToggle);
+    expect(within(actions).getByRole('button', { name: 'Fit page' })).toBeTruthy();
+    expect(within(actions).getByRole('button', { name: 'Read' })).toBeTruthy();
+    expect(readingMain.style.getPropertyValue('--floating-actions-height')).toBe('52px');
+
+    // Opening Blank page hides floating mode while canvas is open and restores it on return
+    fireEvent.click(within(actions).getByRole('button', { name: 'Blank page' }));
+    expect(container.querySelector('[aria-label="Blank notes canvas"]')).toBeTruthy();
+    expect(actions.classList.contains('is-floating')).toBe(false);
+
+    fireEvent.click(container.querySelector<HTMLElement>('.blank-canvas-back')!);
+    expect(container.querySelector('[aria-label="Blank notes canvas"]')).toBeNull();
+    expect(actions.classList.contains('is-floating')).toBe(true);
+
+    // Scrolling back up returns controls cleanly into the static toolbar slot
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+    slotTop = 88;
+    fireEvent.scroll(window);
+
+    expect(actions.classList.contains('is-floating')).toBe(false);
+    expect(readingMain.classList.contains('has-floating-mode-actions')).toBe(false);
+    expect(slot.style.minHeight).toBe('');
+  } finally {
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+  }
+});
