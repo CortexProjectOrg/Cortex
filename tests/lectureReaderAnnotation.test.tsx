@@ -75,6 +75,10 @@ it('creates the attached note on the first annotation through the main toolbar',
   expect(note.lectureId).toBe(lecture.id);
   const ink = parseInkData(note.lectureInk);
   expect(ink?.visualization?.version).toBe(CURRENT_LECTURE_EDITION);
+  expect(ink?.visualization?.geometry).toBe('single-column-v1');
+  expect(ink?.visualization?.marginWidth).toBe(0);
+  expect(ink?.width).toBe(850);
+  expect(container.querySelector('.sheet-margin-column')).toBeNull();
   expect(ink?.textAnnotations).toEqual([
     expect.objectContaining({ text: 'First annotation', x: 100, y: 120 })
   ]);
@@ -104,6 +108,7 @@ it('opens a legacy note in the Notebook and keeps its saved lecture edition', ()
   fireEvent.click(screen.getByRole('button', { name: 'Return to saved annotations' }));
   fireEvent.click(screen.getByRole('button', { name: 'Annotate' }));
   expect(screen.getByText('Saved margin note')).toBeTruthy();
+  expect(document.querySelector('.sheet-margin-column')).toBeNull();
   fireEvent.click(screen.getByRole('link', { name: 'Open lecture notes' }));
 
   expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Note body' }).value).toBe(note.body);

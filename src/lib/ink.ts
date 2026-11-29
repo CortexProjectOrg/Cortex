@@ -46,7 +46,7 @@ export const HIGHLIGHTER_COLORS = [
 export const ERASER_THRESHOLD = 24;
 
 export interface InkVisualizationMeta {
-  geometry: 'academic-margin-v1';
+  geometry: 'academic-margin-v1' | 'single-column-v1';
   canonicalWidth: number;
   contentWidth: number;
   marginWidth: number;
@@ -58,6 +58,14 @@ export const CANONICAL_PAGE_GEOMETRY: InkVisualizationMeta = {
   canonicalWidth: 960,
   contentWidth: 640,
   marginWidth: 240,
+  version: 2
+};
+
+export const SHEET_PAGE_GEOMETRY: InkVisualizationMeta = {
+  geometry: 'single-column-v1',
+  canonicalWidth: 850,
+  contentWidth: 786,
+  marginWidth: 0,
   version: 2
 };
 

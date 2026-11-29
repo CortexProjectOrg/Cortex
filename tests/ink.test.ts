@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CANONICAL_PAGE_GEOMETRY,
+  SHEET_PAGE_GEOMETRY,
   deserializeInk,
   deserializeInkPayload,
   deserializeTextAnnotations,
@@ -126,6 +127,24 @@ describe('Ink vector smoothing and serialization engine', () => {
     expect(parsedData?.visualization?.geometry).toBe('academic-margin-v1');
     expect(parsedData?.visualization?.marginWidth).toBe(240);
     expect(parsedData?.textAnnotations?.length).toBe(1);
+  });
+
+  it('serializes and parses single-column marginless annotation sheets cleanly', () => {
+    const serialized = serializeInk([sampleStroke], 850, 1600, {
+      ...SHEET_PAGE_GEOMETRY,
+      version: 7
+    });
+    const parsedData = parseInkData(serialized);
+
+    expect(parsedData).not.toBeNull();
+    expect(parsedData?.width).toBe(850);
+    expect(parsedData?.visualization).toEqual({
+      geometry: 'single-column-v1',
+      canonicalWidth: 850,
+      contentWidth: 786,
+      marginWidth: 0,
+      version: 7
+    });
   });
 
   it('gracefully handles empty or corrupted input', () => {

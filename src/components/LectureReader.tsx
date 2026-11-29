@@ -16,7 +16,6 @@ import { BlankNoteCanvas } from './BlankNoteCanvas';
 import { DocumentInkOverlay } from './DocumentInkOverlay';
 import { MarkdownView } from './MarkdownView';
 import { LectureDagPanel } from './reader/LectureDagPanel';
-import { LectureMarginGutter } from './reader/LectureMarginGutter';
 import { PrimaryLiteraturePanel } from './reader/PrimaryLiteraturePanel';
 import { SystemsArchitecturePanel } from './reader/SystemsArchitecturePanel';
 import { TheoreticalCitationsPanel } from './reader/TheoreticalCitationsPanel';
@@ -290,7 +289,7 @@ function LectureReaderContent() {
             onChange={saveLectureInk}
             renderToolbar={renderToolbar}
           >
-            {/* Column 1: Main Lecture Text & Derivations (640px invariant width) */}
+            {/* Main Lecture Text & Derivations */}
             <article
               className="article sheet-content-column"
               ref={articleRef}
@@ -523,9 +522,6 @@ function LectureReaderContent() {
                 )}
               </div>
             </article>
-
-            {/* Column 2: Dedicated Preserved Margin Column (240px invariant width) */}
-            <LectureMarginGutter legacyLayout={legacyLayout} />
           </LectureSheet>
         </div>
       </div>
