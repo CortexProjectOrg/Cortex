@@ -14,6 +14,7 @@ export const COMPUTATIONAL_MATH = studyPack(
   {
     id: 'computational-mathematics',
     title: 'Computational mathematics',
+    subtitle: 'Floating-Point Cancellation, Conditioning, QR/SVD Least Squares, and FFT',
     description: 'Floating-point error, conditioning, least squares, and fast Fourier transforms.',
     color: 'sage',
     symbol: 'ε',

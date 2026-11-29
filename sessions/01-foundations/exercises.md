@@ -2,7 +2,7 @@
 
 [Session](README.md) · [Theory](theory.md) · [Code tour](code-tour.md) · [Record my work](../../notes/01-foundations.md)
 
-These exercises occupy the session's four blocks. Essential work comes before extensions; unfinished items can move to the next Saturday.
+These exercises occupy the session's four blocks. Essential work comes before extensions; unfinished items can move to the next session.
 
 ## E1. Binary vectors
 

@@ -192,8 +192,14 @@ export function lectureVisualPlacements(lectureId: string, legacy = false, revis
   });
 }
 const revisedLocations: typeof locations = {
-  'L13-density-matrices-mixed-states': { diagram: example },
+  'L13-density-matrices-mixed-states': { practice: example, diagram: example },
+  'L40-colored-graphs-interaction-graphs': { diagram: example },
+  'L43-commuting-paulis-sector-resolution': { diagram: example },
   'L44-block-diagonalization-pipeline': { diagram: example },
-  'L52-bayesian-adaptive-allocation': { diagram: example },
+  'L52-bayesian-adaptive-allocation': {
+    practice: theory('1-the-neyman-optimal-allocation'),
+    diagram: example
+  },
+  'L59-batched-cuda-covariance-offload': { diagram: example },
   'L84-noise-spectroscopy-filter-functions': { diagram: example, practice: example }
 };

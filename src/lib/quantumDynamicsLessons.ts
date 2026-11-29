@@ -14,6 +14,7 @@ export const QUANTUM_DYNAMICS = studyPack(
   {
     id: 'quantum-dynamics-spectra',
     title: 'Quantum dynamics and spectra',
+    subtitle: 'Hamiltonian Evolution, Spin Rotations, Gibbs States, and Adiabatic Gaps',
     description: 'Hamiltonian evolution, spin measurements, thermal states, and adiabatic gaps.',
     color: 'blue',
     symbol: 'ℏ',

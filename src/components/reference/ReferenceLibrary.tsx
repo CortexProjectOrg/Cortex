@@ -47,6 +47,7 @@ export function ReferenceLibrary() {
             ['all', 'All pages'],
             ['guide', 'Guides'],
             ['theory', 'Theory'],
+            ['exercises', 'Homework'],
             ['code', 'Code tours'],
             ['bookmarks', 'Saved']
           ].map(([id, label]) => (

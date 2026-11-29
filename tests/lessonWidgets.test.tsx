@@ -2,8 +2,10 @@
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
+import { CURRENT_LECTURE_EDITION } from '../shared/ink';
 import { LectureWidget, LECTURE_WIDGETS } from '../src/components/reader/LectureWidget';
 import { LECTURE_DIAGRAMS } from '../src/components/reader/lectureDiagrams';
+import { REVISED_LECTURE_DIAGRAMS } from '../src/components/reader/lectureDiagramsRevised';
 import { ALL_LECTURES } from '../src/lib/curriculum';
 import { lectureVisualPlacements } from '../src/lib/lectureVisualPlacements';
 
@@ -81,6 +83,13 @@ it('assigns one or two visuals to every catalog lecture and renders them through
       lectureVisualPlacements(id).map(({ kind }) => kind),
       id
     ).toEqual([...(LECTURE_WIDGETS[id] ? ['practice'] : []), ...(LECTURE_DIAGRAMS[id] ? ['diagram'] : [])]);
+    expect(
+      lectureVisualPlacements(id, false, CURRENT_LECTURE_EDITION).map(({ kind }) => kind),
+      `${id} edition ${CURRENT_LECTURE_EDITION}`
+    ).toEqual([
+      ...(LECTURE_WIDGETS[id] ? ['practice'] : []),
+      ...((REVISED_LECTURE_DIAGRAMS[id] ?? LECTURE_DIAGRAMS[id]) ? ['diagram'] : [])
+    ]);
     for (const panel of panels) {
       expect(panel.hasAttribute('open'), id).toBe(false);
       expect(panel.querySelector('summary')?.textContent, id).toMatch(/^(Explore|Diagram): \S/);
@@ -296,4 +305,36 @@ it('resets state on lecture navigation and keeps the exploration optional', () =
       .getAllByRole('button')
       .every((button) => button.getAttribute('aria-pressed') === 'false')
   ).toBe(true);
+});
+
+it('tracks purity and invariant marginals in L13 and two-stage Bayesian allocation in L52', () => {
+  open('L13-density-matrices-mixed-states', 'Explore: Purity versus reduced states');
+  expect(value('Purity Tr(ρ²)')).toBe('1.000');
+  expect(value('Marginal ρ_A eigenvalues')).toBe('0.500, 0.500');
+  fireEvent.change(screen.getByRole('slider', { name: 'Off-diagonal coherence c' }), {
+    target: { value: '0' }
+  });
+  expect(value('Purity Tr(ρ²)')).toBe('0.500');
+  expect(value('Joint expectation ⟨X⊗X⟩')).toBe('0.00');
+  expect(value('Marginal ρ_A eigenvalues')).toBe('0.500, 0.500');
+
+  cleanup();
+  open('L52-bayesian-adaptive-allocation', 'Explore: Bayesian two-stage shot allocation');
+  expect(value('Stage-2 split (A / B)')).toBe('191 / 609');
+  expect(value('Adaptive Stage-2 SE')).toBe('0.02773');
+  fireEvent.change(screen.getByRole('slider', { name: 'Pilot +1 outcomes on A (wₐ = 0.4)' }), {
+    target: { value: '50' }
+  });
+  expect(value('Stage-2 split (A / B)')).toBe('320 / 480');
+
+  for (const id of [
+    'L40-colored-graphs-interaction-graphs',
+    'L43-commuting-paulis-sector-resolution',
+    'L46-lanczos-three-term-recurrence',
+    'L59-batched-cuda-covariance-offload'
+  ]) {
+    expect(lectureVisualPlacements(id, false, CURRENT_LECTURE_EDITION)).toEqual([
+      { kind: 'diagram', section: 'workedExample', afterHeading: undefined }
+    ]);
+  }
 });

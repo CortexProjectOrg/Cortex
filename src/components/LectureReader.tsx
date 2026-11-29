@@ -25,7 +25,12 @@ import { LectureWidget } from './reader/LectureWidget';
 export function LectureReader() {
   const { topicId, lectureId } = useParams();
   const lecture = lectureId && LECTURE_MAP.get(lectureId);
-  if (!lecture || (lecture.topicId !== topicId && LEGACY_LECTURE_MAP.get(lecture.id)?.topicId !== topicId))
+  const validTopic =
+    lecture &&
+    (lecture.topicId === topicId ||
+      LEGACY_LECTURE_MAP.get(lecture.id)?.topicId === topicId ||
+      (topicId === 'acquire-measurement' && lecture.topicId === 'aquire-measurement'));
+  if (!lecture || !validTopic)
     return (
       <div className="page">
         <h1>Lecture not found</h1>

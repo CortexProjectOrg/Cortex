@@ -14,7 +14,7 @@ export const SUBFIELDS = [
     id: 'algebra',
     title: 'Group theory & algebra',
     description: 'Groups, finite fields, and algebraic symmetries.',
-    keywords: 'abstract algebra group theory modular arithmetic pauli clifford',
+    keywords: 'abstract algebra group theory modular arithmetic finite fields',
     tone: 'violet',
     topicIds: ['abstract-algebra', 'pauli-group', 'clifford-operations']
   },
@@ -38,7 +38,7 @@ export const SUBFIELDS = [
     id: 'probability',
     title: 'Probability & statistics',
     description: 'Randomness, inference, sampling, and estimation.',
-    keywords: 'probability statistics bayesian bayes monte carlo mcmc measurement estimation',
+    keywords: 'probability statistics inference random sampling',
     tone: 'ochre',
     topicIds: ['probability-estimation', 'aquire-measurement']
   },
@@ -54,7 +54,7 @@ export const SUBFIELDS = [
     id: 'complexity',
     title: 'Complexity theory',
     description: 'Classical and quantum limits of computation.',
-    keywords: 'complexity theory computer science p np bqp qma reductions computational cost',
+    keywords: 'complexity theory computer science computational complexity',
     tone: 'violet',
     topicIds: ['classical-complexity', 'quantum-complexity']
   },
@@ -62,7 +62,7 @@ export const SUBFIELDS = [
     id: 'quantum-mechanics',
     title: 'Quantum mechanics',
     description: 'States, Hamiltonians, dynamics, and open systems.',
-    keywords: 'quantum physics mechanics hamiltonian dynamics spectra channels lindblad',
+    keywords: 'quantum physics quantum mechanics hamiltonian dynamics',
     tone: 'blue',
     topicIds: [
       'quantum-essentials',
@@ -126,28 +126,125 @@ export function matchesStudyQuery(query: string, ...values: string[]): boolean {
   return terms.every((term) => text.includes(term));
 }
 
+const TOPIC_KEYWORDS: Record<string, string> = {
+  'math-foundations': 'sets maps functions bijections inverse proofs',
+  'abstract-algebra': 'groups modular arithmetic finite fields gf2 gfp',
+  'linear-algebra': 'vector spaces linear maps eigenvalues eigenvectors hilbert inner product',
+  'symplectic-geometry': 'symplectic bilinear forms sp2n transvections',
+  'graph-algorithms': 'graph isomorphism partition refinement backtracking canonical labeling',
+  'quantum-essentials': 'qubits unitary gates entanglement density matrix mixed states universal gate set',
+  'pauli-group':
+    'pauli group matrices binary symplectic commutation hostens phases hamiltonian decomposition',
+  'clifford-operations':
+    'clifford group normalizer conjugation symplectic isomorphism transvections uniform sampling',
+  'stabilizer-formalism':
+    'stabilizer states tableaux aaronson gottesman measurement gottesman knill magic states',
+  'simulation-architecture':
+    'program ir routes pauli frame batched sampling peephole rewrites ket networks path sums',
+  'hamiltonians-symmetries':
+    'many body hamiltonians commutation colored interaction graphs term fixers block diagonalization',
+  'lanczos-algorithm':
+    'krylov subspaces power iteration lanczos tridiagonal matrix free convergence orthogonality',
+  'aquire-measurement':
+    'acquire aquire observable estimation shot budget commutation graphs clique covers rotated cliques bayesian adaptive allocation mcmc covariance hardware noise readout',
+  'advanced-topics':
+    'majorana fermions jordan wigner bravyi kitaev gaussian matchgates error correcting automorphisms cuda gpu lanczos qudits heisenberg weyl',
+  'open-quantum-systems':
+    'quantum channels kraus cptp noise models lindblad master equation quantum trajectories',
+  'tensor-network-simulation':
+    'schmidt decomposition entanglement entropy mps matrix product states tebd dmrg',
+  'mathematical-proofs':
+    'quantifiers counterexamples contrapositive contradiction structural induction loop invariants',
+  'superconducting-qubit-physics':
+    'lc resonator rabi oscillations transmon anharmonicity leakage dispersive readout',
+  'quantum-error-correction':
+    'qec quantum error correction repetition code knill laflamme css steane surface code syndrome',
+  'quantum-noise-characterization':
+    'relaxation t1 t2 ramsey echo randomized benchmarking unitarity coherent stochastic filter functions noise spectroscopy',
+  'computational-mathematics':
+    'floating point cancellation conditioning linear solves qr svd least squares dft fft',
+  'probability-estimation':
+    'conditional probability bayes monte carlo variance concentration inequalities markov chains mcmc mixing',
+  'quantum-dynamics-spectra':
+    'hamiltonian time evolution spin measurement rotations gibbs thermal states adiabatic evolution gaps',
+  'classical-complexity':
+    'cost models asymptotics np completeness reductions bpp randomized amplification space reachability',
+  'quantum-algorithms':
+    'quantum queries phase kickback grover search quantum phase estimation shor order finding',
+  'quantum-complexity': 'bqp pp qma local hamiltonian strong weak simulation hamiltonian simulation cost'
+};
+
 export function topicSearchTerms(topic: Topic): string[] {
   const field = getTopicSubfield(topic.id);
-  return [topic.title, topic.subtitle, topic.description, field.title, field.keywords];
+  const directKeywords = TOPIC_KEYWORDS[topic.id] ?? '';
+  return [topic.title, topic.subtitle, topic.description, directKeywords, field.title, field.keywords];
 }
 
-export function matchesTopicQuery(topic: Topic, query: string): boolean {
-  const context = topicSearchTerms(topic);
-  return (
-    matchesStudyQuery(query, ...context) ||
+const TOPIC_PRIMARY_ALIASES: Partial<Record<string, string>> = {
+  'quantum-error-correction': 'qec quantum error correction',
+  'aquire-measurement': 'acquire aquire observable estimation',
+  'quantum-complexity': 'qma bqp local hamiltonian'
+};
+
+function topicMatchScore(topic: Topic, query: string): number {
+  const field = getTopicSubfield(topic.id);
+  const directKeywords = TOPIC_KEYWORDS[topic.id] ?? '';
+  const primaryAlias = TOPIC_PRIMARY_ALIASES[topic.id] ?? '';
+  if (primaryAlias && matchesStudyQuery(query, primaryAlias)) return 4;
+  if (matchesStudyQuery(query, topic.title, topic.subtitle, directKeywords)) return 3;
+  if (
+    matchesStudyQuery(query, topic.title, topic.subtitle, topic.description, directKeywords) ||
     topic.lectureIds.some((id) => {
       const lecture = LECTURE_MAP.get(id);
       return (
-        lecture && matchesStudyQuery(query, ...context, lecture.title, lecture.question, lecture.subtitle)
+        lecture &&
+        matchesStudyQuery(
+          query,
+          topic.title,
+          directKeywords,
+          lecture.title,
+          lecture.question,
+          lecture.subtitle
+        )
       );
     })
-  );
+  ) {
+    return 2;
+  }
+  const fullContext = [
+    topic.title,
+    topic.subtitle,
+    topic.description,
+    directKeywords,
+    field.title,
+    field.keywords
+  ];
+  if (
+    matchesStudyQuery(query, ...fullContext) ||
+    topic.lectureIds.some((id) => {
+      const lecture = LECTURE_MAP.get(id);
+      return (
+        lecture && matchesStudyQuery(query, ...fullContext, lecture.title, lecture.question, lecture.subtitle)
+      );
+    })
+  ) {
+    return 1;
+  }
+  return 0;
+}
+
+export function matchesTopicQuery(topic: Topic, query: string): boolean {
+  return !query.trim() ? true : topicMatchScore(topic, query) > 0;
 }
 
 export function discoverTopics(query: string, subfieldId: SubfieldId | 'all' = 'all'): Topic[] {
-  return TOPICS.filter(
-    (topic) =>
-      (subfieldId === 'all' || getTopicSubfield(topic.id).id === subfieldId) &&
-      matchesTopicQuery(topic, query)
+  const inSubfield = TOPICS.filter(
+    (topic) => subfieldId === 'all' || getTopicSubfield(topic.id).id === subfieldId
   );
+  if (!query.trim()) return inSubfield;
+  return inSubfield
+    .map((topic) => ({ topic, score: topicMatchScore(topic, query) }))
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .map((entry) => entry.topic);
 }

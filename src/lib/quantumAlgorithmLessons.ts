@@ -4,6 +4,7 @@ export const QUANTUM_ALGORITHMS = studyPack(
   {
     id: 'quantum-algorithms',
     title: 'Quantum algorithms',
+    subtitle: 'Query Phase Kickback, Grover Search, Phase Estimation, and Order Finding',
     description: 'Phase kickback, Grover search, phase estimation, and quantum order finding.',
     color: 'blue',
     symbol: 'U',

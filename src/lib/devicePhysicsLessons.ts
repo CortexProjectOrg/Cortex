@@ -23,6 +23,7 @@ export const DEVICE_PHYSICS = studyPack(
   {
     id: 'superconducting-qubit-physics',
     title: 'Superconducting Qubit Physics',
+    subtitle: 'LC Resonators, Rabi Drives, Transmon Anharmonicity, and Readout',
     description: 'From LC resonators and coherent drives to transmon leakage and dispersive readout.',
     color: 'blue',
     symbol: 'ω',

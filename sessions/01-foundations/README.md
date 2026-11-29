@@ -1,10 +1,10 @@
-# Saturday 1: binary linear algebra and Rust
+# Session 1: binary linear algebra and Rust
 
 [Study plan](../../PLAN.md) · [Next session](../02-quantum-paulis/README.md) · [My notes](../../notes/01-foundations.md)
 
 **Main question:** how can bit operations be understood as linear algebra?
 
-Start here even if you choose a different calendar date. You already know how to program; concentrate on the unfamiliar mathematical and Rust conventions.
+Start with these four blocks for a self-contained four-hour foundation. You already know how to program; concentrate on the unfamiliar mathematical and Rust conventions.
 
 | Block | One-hour activity | Page |
 |---|---|---|

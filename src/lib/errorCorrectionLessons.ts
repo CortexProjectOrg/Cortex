@@ -13,6 +13,7 @@ export const ERROR_CORRECTION = studyPack(
   {
     id: 'quantum-error-correction',
     title: 'Quantum Error Correction',
+    subtitle: 'Repetition Codes, Knill-Laflamme Conditions, CSS Steane, and Surface Codes',
     description: 'Read syndromes, prove correctability, and track detection events across rounds.',
     color: 'sage',
     symbol: '⊕',

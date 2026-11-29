@@ -1,6 +1,6 @@
 # Practice environment setup
 
-[Study plan](PLAN.md)
+[Study plan](PLAN.md) · [Sources](SOURCES.md) · [Architecture guide](CODEBASE_MAP.md)
 
 ## Create a Rust workspace
 
@@ -13,7 +13,7 @@ Set-Location quantum-study
 
 Put reusable types and unit tests in `src/lib.rs` and runnable experiments in `src/main.rs` or `examples/`.
 
-## Circuit harness for Sessions 2 and 3
+## Circuit harness for foundational sessions
 
 Paste the following dependency-free example into `src/main.rs`. Run `cargo run` to sample the Bell circuit and `cargo test` to verify it. For other exercises, change the gate list and predict the record before running. The statevector has $2^n$ complex amplitudes, so this example limits registers to 20 wires. It supports terminal computational-basis measurements in the given listing order.
 
@@ -155,9 +155,3 @@ mod tests {
 - Run timing trials in release mode with `cargo run --release`. Report the build profile and what the timed call includes.
 - Put terminal output and file writes outside the timing region. For a 16-wire GHZ circuit, extend the Bell gate list with a CNOT from wire 0 to every other wire, then measure all wires.
 - Fix and report the seed. Check the total count and the possible records separately from the timing. This example measures a statevector baseline, with circuit evolution and cumulative-distribution setup on every call to `counts`.
-
-## Study workspace rollout
-
-The new client requests sync protocol 2. The API also serves protocol 1 to older installed clients. Release the API first and keep it available across frontend rollbacks. Guest study transfers start after interactive sign-in and can be disabled in Settings. Guest notes and drawings can be moved separately using a backup.
-
-See the [study release checks](docs/egm/paper-study-release-checks.md) for mixed-client, retry and paper recovery checks.

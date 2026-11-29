@@ -17,7 +17,15 @@ To see the origin of distinct axes, $T=e^{i\pi/8}R_z(\pi/4)$ and $HTH=e^{i\pi/8}
 Use $HZH=X$ to get $HR_z(\theta)H=R_x(\theta)$, then substitute $\theta=\pi/4$. The resulting circuit $HTH$ has the same measurement probabilities as $R_x(\pi/4)$. The scalar relating them is $e^{i\pi/8}$.`,
       codeWalkthrough:
         'A compiler should specify its target gate set, how it measures approximation error up to phase, and the tolerance per compiled gate.'
-    }
+    },
+    paperReferences: [
+      {
+        title: 'On universal and fault-tolerant quantum computing',
+        authors: 'P. O. Boykin, T. Mor, M. Pulver, V. Roychowdhury, F. Vatan',
+        citation: 'Inform. Process. Lett. 75, 101 (2000)',
+        relevantSections: 'Proof that {H, S, CNOT, T} is dense up to global phase in SU(2^n) / PU(2^n)'
+      }
+    ]
   },
   15: {
     content: {
@@ -68,7 +76,10 @@ fn main() {
 The coset $[P]$ identifies $P,iP,-P,-iP$. On each wire use the label $(x_j,z_j)$ for $X^{x_j}Z^{z_j}$, so commuting $Z$ past $X$ contributes only a scalar and the quotient product XORs the two labels. Any nonidentity label anticommutes with a suitable local Pauli on one of its nonidentity wires. This proves the center consists of scalar phases. In written tensor products the left factor is the higher-order wire. Thus $X\otimes Z$ flips the high bit and reads the low bit; $Z\otimes X$ has the opposite roles.`
     },
     content: {
-      codeWalkthrough: String.raw`For the unsigned product of two packed labels, first require equal register sizes $1\le n\le64$. Compute the mask by shifting an all-ones word right by $64-n$. Reject inputs with bits outside that mask, then XOR the corresponding $x$ and $z$ words. To multiply signed operators, carry the phase as in L19.`
+      codeWalkthrough: String.raw`For the unsigned product of two packed labels, first require equal register sizes $1\le n\le64$. Compute the mask by shifting an all-ones word right by $64-n$. Reject inputs with bits outside that mask, then XOR the corresponding $x$ and $z$ words. To multiply signed operators, carry the phase as in L19.`,
+      exercise: String.raw`**Pencil & Paper Exercise:**
+1. How many elements are in the Pauli group $\mathcal{P}_3$ for $3$ qubits?
+2. Do $P_A = X \otimes Z \otimes I$ and $P_B = Y \otimes Y \otimes Z$ commute or anticommute? Show each qubit coordinate.`
     }
   },
   17: {
@@ -78,9 +89,25 @@ The coset $[P]$ identifies $P,iP,-P,-iP$. On each wire use the label $(x_j,z_j)$
     additions: {
       theory: String.raw`### From wires to packed bits
 
-Wire $q$ uses bit $q$ with zero-based indexing. Kets are printed from high to low bit. A raw representative is $i^kX^xZ^z$, so an unsigned identity label has $x=z=0$. It is the actual identity exactly when $k=0\bmod4$. A packed payload with two 64-bit fields and one 8-bit phase uses 17 field bytes. Rust structure alignment can make the in-memory stride larger.`
+Wire $q$ uses bit $q$ with zero-based indexing ($q=0$ is the least significant bit). Tensor strings and kets write wires from highest index on the left to lowest index on the right. A raw representative is $i^kX^xZ^z$, so an unsigned identity label has $x=z=0$. It is the actual identity exactly when $k=0\bmod4$. A packed payload with two 64-bit fields and one 8-bit phase uses 17 field bytes. Rust structure alignment can make the in-memory stride larger.`
     },
     content: {
+      workedExample: String.raw`#### Encoding $P = X \otimes Y \otimes I \otimes Z$
+
+Let $n = 4$ qubits ordered from left (MSB $q = 3$) to right (LSB $q = 0$):
+- Wire $3$ (leftmost factor): $X \implies x_3 = 1, z_3 = 0$
+- Wire $2$: $Y \implies x_2 = 1, z_2 = 1$
+- Wire $1$: $I \implies x_1 = 0, z_1 = 0$
+- Wire $0$ (rightmost factor): $Z \implies x_0 = 0, z_0 = 1$
+
+Packed bits $(b_3 b_2 b_1 b_0)_2$:
+$$x = \texttt{0b1100} = 12_{10}, \qquad z = \texttt{0b0101} = 5_{10}.$$
+
+In bit-indexed coordinates $(x_3,x_2,x_1,x_0 \mid z_3,z_2,z_1,z_0)$, the tableau row is $[1, 1, 0, 0 \mid 0, 1, 0, 1]$. Under the raw convention $i^{\tau_{\mathrm{raw}}} X^x Z^z$, wire $2$ contributes $Y = i X Z$, so $\tau_{\mathrm{raw}} = 1$.`,
+      exercise: String.raw`**Pencil & Paper Exercise:**
+1. Using the same MSB-to-LSB wire ordering ($q=3$ leftmost, $q=0$ rightmost), encode $P = Z \otimes X \otimes Y \otimes I$ into integers $(x, z)$ and raw phase $\tau_{\mathrm{raw}} \in \mathbb{Z}_4$.
+2. What 3-qubit Pauli operator does $(x_2, x_1, x_0) = (1, 0, 1)$ and $(z_2, z_1, z_0) = (1, 1, 0)$ represent?
+3. Verify that $\texttt{0b1100} = 12$ and check your encoding with a friend or in your notes.`,
       codeWalkthrough:
         'Test the unsigned identity with x == 0 && z == 0. Test the exact identity by also requiring phase % 4 == 0. In particular, the label of −I passes only the unsigned test.'
     }
@@ -98,8 +125,20 @@ $$
 P(u)P(v)=(-1)^{\langle u,v\rangle_s}P(v)P(u).
 $$
 
-On packed words evaluate the parity of $(x\mathbin{\&}b)\mathbin{\oplus}(z\mathbin{\&}a)$. Population count may compile to a hardware instruction on supported targets. Wider labels need a reduction across words.`
-    }
+On packed words evaluate the parity of $(x\mathbin{\&}b)\mathbin{\oplus}(z\mathbin{\&}a)$. Population count may compile to a hardware instruction on supported targets. Wider labels need a reduction across words.`,
+      exercise: String.raw`**Pencil & Paper Exercise:**
+1. Compute $\omega(a, b)$ for $a_x = \texttt{0b110}, a_z = \texttt{0b011}$ and $b_x = \texttt{0b101}, b_z = \texttt{0b110}$.
+2. State whether the two operators commute or anticommute and identify the anticommuting wire positions.`
+    },
+    formulas: [
+      {
+        formulaName: 'Pauli Commutation Relation',
+        expression: String.raw`P_a P_b = (-1)^{\omega(a, b)} P_b P_a, \quad \text{where } \omega(a, b) = a_z \cdot b_x - a_x \cdot b_z \pmod 2`,
+        source: 'Nielsen & Chuang, Quantum Computation and Quantum Information',
+        theoremOrEquation: 'Section 10.5.1: Group properties of Pauli operators',
+        doiOrUrl: 'https://doi.org/10.1017/CBO9780511976667'
+      }
+    ]
   },
   19: {
     replacements: {
@@ -107,20 +146,34 @@ On packed words evaluate the parity of $(x\mathbin{\&}b)\mathbin{\oplus}(z\mathb
         [
           String.raw`However, whenever both $x_1 = 1$ and $x_2 = 1$, $X^{x_1 + x_2} = X^2 = I$. If we write the product in the standard form $X^{x_1 \oplus x_2} Z^{z_1 \oplus z_2}$, an extra phase factor arises.`,
           'Reducing the powers of X and Z modulo two adds no phase. The phase shown above came from moving the first Z factor past the second X factor.'
+        ],
+        [
+          String.raw`In Aaronson & Gottesman (2004), the phase update function $g(x_1, z_1, x_2, z_2) \in \{-1, 0, 1, 2\}$ calculates the exponent of $i$ when multiplying two single-qubit Paulis:`,
+          String.raw`In Aaronson & Gottesman (2004), the phase update function $g(x_1, z_1, x_2, z_2) \in \{-1, 0, 1\}$ (since $(0,0)\mapsto 0$ and each remaining case evaluates in $\{-1, 0, 1\}$) calculates the exponent of $i$ when multiplying two single-qubit Hermitian Paulis $i^{|x_j \cap z_j|} X^{x_j} Z^{z_j}$:`
         ]
       ]
     },
     additions: {
       theory: String.raw`### Raw and Hermitian representatives
 
-Write $R(x,z)=X^xZ^z$ and $P(x,z)=i^{|x\cap z|}R(x,z)$, where $|x\cap z|$ is a population count. Then $P(x,z)$ is the tensor product of the axes $I,X,Y,Z$, with $P(1,1)=Y=iXZ$. The same operator $i^kR(x,z)$ is $i^{k-|x\cap z|}P(x,z)$. The raw product adds $2(z\cdot a)$ to the phase exponent of $R(x,z)R(a,b)$ and XORs the labels. To report a Hermitian-representative phase, subtract the overlap count of the output label.`
+Compare the two phase exponents carefully: L17's raw encoding stores $i^{\tau_{\mathrm{raw}}} R(x,z)$ where $R(x,z)=X^xZ^z$ (so $Y = i X Z$ has $\tau_{\mathrm{raw}}=1$), whereas the Hermitian tableau encoding stores $i^{\tau_H} P(x,z)$ where $P(x,z)=i^{|x\cap z|}R(x,z)$ (so $Y = P(1,1)$ has $\tau_H = 0$). Thus $i^k R(x,z) = i^{k - |x\cap z|} P(x,z)$. The raw product adds $2(z\cdot a)$ to the phase exponent of $R(x,z)R(a,b)$ and XORs the labels; to obtain the Hermitian-representative exponent instead, either sum Aaronson–Gottesman's $g$ across wires or adjust by $|x\cap z| + |a\cap b| - |(x\oplus a)\cap (z\oplus b)|$.`
+    },
+    content: {
+      workedExample: String.raw`#### Multiplying $Y$ and $Z$ in Both Conventions
+
+Using the Hermitian-representative convention ($P(1,1) = Y$ with $\tau_{H,1} = 0$, $P(0,1) = Z$ with $\tau_{H,2} = 0$):
+1. **Direct algebra:** $Y Z = (i X Z) Z = i X$, so the result is $i^1 X$ ($\tau_H' = 1$, whereas L17's raw exponent gives $\tau_{\mathrm{raw}}' = (1 + 0 + 2\cdot 1\cdot 0) = 1 \pmod 4$).
+2. **Aaronson–Gottesman $g$-function:** For $(x_1, z_1) = (1, 1)$ and $(x_2, z_2) = (0, 1)$, $g = z_2 - x_2 = 1 - 0 = 1$. New label: $x = 1 \oplus 0 = 1$, $z = 1 \oplus 1 = 0 \implies X$, and $\tau_H' = (0 + 0 + 1) \bmod 4 = 1$, giving $i X$.`,
+      exercise: String.raw`**Pencil & Paper Exercise:**
+1. Compute $X \cdot Y$ using both raw exponents $\tau_{\mathrm{raw}}$ (L17) and Hermitian exponents $\tau_H$ with the $g$-function.
+2. Compute $(X \otimes Z) \cdot (Z \otimes X)$ and confirm both methods yield $-Y \otimes Y$ up to sign.`
     },
     formulas: [
       {
         formulaName: 'Ordered raw Pauli multiplication',
         expression: String.raw`R(x,z)R(a,b)=i^{2(z\cdot a)}R(x\oplus a,z\oplus b)`,
         source: 'Hostens, Dehaene, and De Moor',
-        theoremOrEquation: 'Modular Pauli representation',
+        theoremOrEquation: 'Section II: Modular Pauli representation (Eq. 4–5)',
         doiOrUrl: 'https://arxiv.org/abs/quant-ph/0408190'
       }
     ]
@@ -133,8 +186,25 @@ The expectation for a specified density matrix is $\operatorname{Tr}(\rho H)$. B
     },
     content: {
       codeWalkthrough:
-        'Represent each term as a pair containing its coefficient and Pauli label. Compute the sum of coefficient times measured or simulated expectation. If the inputs are two parallel arrays, validate equal lengths before using zip.'
-    }
+        'Represent each term as a pair containing its coefficient and Pauli label. Compute the sum of coefficient times measured or simulated expectation. If the inputs are two parallel arrays, validate equal lengths before using zip.',
+      exercise: String.raw`**Pencil & Paper Exercise:**
+1. Write the Heisenberg $XXX$ model $H = X_1 X_2 + Y_1 Y_2 + Z_1 Z_2$ as a Pauli sum.
+2. Compute the expectation value $\langle \Phi^+ | H | \Phi^+ \rangle$ in the Bell state $|\Phi^+\rangle = (|00\rangle + |11\rangle)/\sqrt2$.`
+    },
+    formulas: [
+      {
+        formulaName: 'Hamiltonian Pauli Decomposition',
+        expression: String.raw`H = \sum_{j=1}^M c_j P_j, \quad c_j = \frac{1}{2^n}\operatorname{Tr}(P_j H) \in \mathbb{R}`,
+        source: 'McClean et al. (2016)',
+        theoremOrEquation: 'New J. Phys. 18, 023023, Section 2: Pauli operator expansion'
+      },
+      {
+        formulaName: 'Expectation Value Linearity',
+        expression: String.raw`\langle H \rangle = \sum_{j=1}^M c_j \langle P_j \rangle = \sum_{j=1}^M c_j \langle \psi | P_j | \psi \rangle`,
+        source: 'Sakurai & Napolitano, Modern Quantum Mechanics (2nd ed.)',
+        theoremOrEquation: 'Section 1.4: Expectation values and linearity of Hermitian observables'
+      }
+    ]
   },
   21: {
     content: {
@@ -164,14 +234,30 @@ $H,S,\mathrm{CNOT}$ generate the projective qubit Clifford group. One constructi
     },
     content: {
       codeWalkthrough:
-        'For an unsigned CNOT on zero-based control c and target t, XOR x[c] into x[t] and XOR z[t] into z[c]. For signed rows, apply the sign update in L29 using the four old bits before writing either new bit.'
-    }
+        'For an unsigned CNOT on zero-based control c and target t, XOR x[c] into x[t] and XOR z[t] into z[c]. For signed rows, apply the sign update in L29 using the four old bits before writing either new bit.',
+      exercise: String.raw`**Pencil & Paper Exercise:**
+1. Compute $\mathrm{CNOT}(Y \otimes I)\mathrm{CNOT}$ by factoring $Y = i X Z$ on control qubit 1.
+2. Verify that multiplying the evolved images $i(X \otimes X)(Z \otimes I)$ equals $Y \otimes X$ directly.`
+    },
+    paperReferences: [
+      {
+        title: 'Stabilizer codes and quantum error correction',
+        authors: 'D. Gottesman',
+        citation: 'PhD thesis, Caltech (arXiv:quant-ph/9705052, 1997)',
+        arxivUrl: 'https://arxiv.org/abs/quant-ph/9705052',
+        relevantSections: 'Chapter 3 & Section 5: Clifford generators and conjugation rules'
+      }
+    ]
   },
   23: {
     additions: {
       theory:
         'To lift a symplectic matrix, treat its columns as an ordered frame of conjugate Pauli labels. The pair-by-pair reduction in L25 sends the frame to the standard one using elementary Clifford gates. Reversing the reduction gives a lift.'
-    }
+    },
+    reflectionPrompts: [
+      'Why does the quotient of the projective Clifford group by projective Paulis equal Sp(2n, F_2)?',
+      'Which operator information is lost when passing from a Clifford circuit to its binary symplectic matrix?'
+    ]
   },
   24: {
     additions: {
@@ -200,7 +286,10 @@ For the target $S$, the images are $X\mapsto Y$ and $Z\mapsto Z$. The first redu
 
 For SWAP, the two $X$ labels and the two $Z$ labels exchange wires. The diagram shows a reduction in the CNOT-only subgroup. Its three alternating CNOTs exchange the two bits and consequently exchange both pairs of Pauli labels.`,
       codeWalkthrough:
-        'Track signed generator images when applying every elementary gate. Use the unsigned labels for pivot choice, apply the sign correction at the input, and verify the reconstructed circuit by conjugating each X and Z. The one-wire S and two-wire SWAP examples test distinct cases.'
+        'Track signed generator images when applying every elementary gate. Use the unsigned labels for pivot choice, apply the sign correction at the input, and verify the reconstructed circuit by conjugating each X and Z. The one-wire S and two-wire SWAP examples test distinct cases.',
+      exercise: String.raw`**Pencil & Paper Exercise:**
+1. Using elementary conjugation rules, verify that $\mathrm{SWAP} = \mathrm{CNOT}(0, 1)\,\mathrm{CNOT}(1, 0)\,\mathrm{CNOT}(0, 1)$.
+2. What is the minimum CNOT count required to realize a 3-cycle qubit permutation on arbitrary connectivity?`
     }
   },
   26: {
@@ -214,7 +303,11 @@ In a $2m$-dimensional nondegenerate symplectic space choose $a$ uniformly from t
 Use any fixed lift from L25, then multiply on the right by a uniformly chosen projective Pauli. This randomizes the $2n$ generator signs independently and uniformly. Every fiber has $4^n$ choices, making the projective Clifford uniform. Being a unitary design refers to matching specified Haar moment averages, rather than sampling each unitary from the continuous Haar distribution.`,
       workedExample: String.raw`For one qubit there are three choices for $a$ and two for $b$. These give six unsigned frames. Independently pick $I,X,Y,$ or $Z$ to obtain all 24 projective Cliffords, each with probability $1/24$.`,
       codeWalkthrough:
-        'Sample a uniform nonzero label in the current symplectic complement. Sample its partner uniformly from the affine hyperplane with symplectic pairing one. Once all pairs are fixed, synthesize the lift and choose 2n independent fair bits for the input Pauli.'
+        'Sample a uniform nonzero label in the current symplectic complement. Sample its partner uniformly from the affine hyperplane with symplectic pairing one. Once all pairs are fixed, synthesize the lift and choose 2n independent fair bits for the input Pauli.',
+      exercise: String.raw`**Pencil & Paper Exercise:**
+1. List all $6$ elements of $\mathrm{Sp}(2, \mathbb{F}_2)$.
+2. Using column vectors $(x, z)^T$ and $\omega((x_1,z_1),(x_2,z_2)) = x_1 z_2 + z_1 x_2 \bmod 2$, find both vectors $w_1 \in \mathbb{F}_2^2$ satisfying $\omega((0,1)^T, w_1) = 1$ (answer: $(1,0)^T$ and $(1,1)^T$).
+3. Verify that each unsigned frame is chosen with uniform probability $1/6$.`
     }
   },
   27: {
@@ -308,7 +401,27 @@ A dense tableau uses $O(n^2)$ bits, a local Clifford updates $O(n)$ row entries,
     additions: {
       exercise:
         'State the tableau size for a single GHZ shot separately from the cost of producing many samples.'
-    }
+    },
+    formulas: [
+      {
+        formulaName: 'Gottesman–Knill Polynomial Simulation Bound',
+        expression: String.raw`\text{A circuit on } n \text{ qubits with } g \text{ local Cliffords and } m \text{ Pauli measurements simulates in } \mathcal{O}(g n + m n^2) \text{ bit operations}`,
+        source: 'Aaronson & Gottesman (2004)',
+        theoremOrEquation: 'Theorem 1: Efficient Simulation of Stabilizer Circuits',
+        doiOrUrl: 'https://doi.org/10.1103/PhysRevA.70.052328'
+      }
+    ]
+  },
+  32: {
+    additions: {
+      theory: String.raw`### Pauli-Based Computation (PBC)
+
+By commuting Clifford gates past $T$-injection gadgets (using the conjugation rules of L22 and L25), a universal Clifford+$T$ circuit with $t$ $T$-gates compiles into $t$ magic ancilla states $|A\rangle^{\otimes t}$ consumed solely via adaptive sequential multi-qubit Pauli measurements on $t$ qubits. Clifford circuit simulation cost shifts into tracking the commuting Pauli frame and adaptively choosing subsequent Pauli measurements.`
+    },
+    reflectionPrompts: [
+      'Why does Clifford+$T$ magic-state injection move non-Clifford hardness entirely into state preparation rather than the gate gadget?',
+      'How does Pauli-Based Computation eliminate explicit Clifford gates by conjugating adaptive Pauli measurements?'
+    ]
   },
   33: {
     content: {
@@ -338,18 +451,37 @@ Propagate the frame through each Clifford by conjugation and multiply in sampled
 
 Store one frame bit per shot in each bit lane. For an initially prepared or reset $\lvert0\rangle$ wire, clear its $X$ frame data and sample an independent random $Z$ frame bit if using the equivalent randomized-frame formulation. An exact reset discards the previous wire frame after projection and prepares the requested state. In that formulation always return the reference bit XOR the propagated $X$ frame bit at a $Z$ readout. In the explicit-branch formulation above, the independent random outcomes and pivot alignment provide the randomization. Use one formulation consistently. See [Stim, section 2.3](https://arxiv.org/abs/2103.02202).`,
       codeWalkthrough:
-        'For an explicit-branch batch, precompute reference bits and old pivot labels for random measurements. At a random Z readout, draw one random bit per lane. XOR the pivot mask into lanes whose predicted bit differs. At a deterministic readout, XOR the reference bit with the X mask. After a physical reset, remove the local frame after processing the measurement and apply the reset noise channel if present.'
+        'For an explicit-branch batch, precompute reference bits and old pivot labels for random measurements. At a random non-reset Z readout, sample a fresh fair bit per shot and flip the propagated Z/pivot mask accordingly before subsequent Hadamards; at a deterministic readout, XOR the reference bit with the X frame bit. After a physical reset, clear the wire X bit and re-randomize its Z frame bit cleanly before resetting the reference.'
     },
     additions: {
-      workedExample: String.raw`A noiseless $H$ followed by a $Z$ readout must still output independent fair bits. With reset-frame randomization, the initial random $Z$ bit becomes an $X$ bit under $H$. XORing that bit with the fixed reference outcome produces both results.`
+      workedExample: String.raw`A noiseless $H$ followed by a $Z$ readout must still output independent fair bits. With reset-frame randomization, the initial random $Z$ bit becomes an $X$ bit under $H$. XORing that bit with the fixed reference outcome produces both results; if you follow $M_Z$ with $H$ again without reset, randomizing the post-measurement $Z$ frame bit keeps the second $M_Z$ independent and fair.`
+    },
+    replacements: {
+      exercise: [
+        [
+          '3. Record your calculation in the scratchpad!',
+          '3. Explain why a non-reset random measurement must also re-randomize the measured qubit Z frame bit.'
+        ]
+      ]
     }
   },
   35: {
     replacements: {
       theory: [
         [
+          String.raw`$$G_1 G_2 \dots G_k \xrightarrow{\text{rewrite}} G'_1 \dots G'_m, \quad \text{where } m < k$$`,
+          String.raw`$$G_1 G_2 \dots G_k \xrightarrow{\text{rewrite}} G'_1 \dots G'_m, \quad \text{where } m \le k \text{ with lower gate cost or better cancellation exposure}$$`
+        ],
+        [
           String.raw`By pushing single-qubit gates through multi-qubit CNOT networks and canceling adjacent pairs, peephole compilation frequently achieves a $20\% - 40\%$ reduction in physical circuit depth without changing the unitary evolution.`,
-          'Depth savings depend on the input circuit, allowed rewrites, and layout.'
+          'Combining commutation push-through with involution cancellation lowers two-qubit and $T$-gate counts in local windows, though global depth savings depend on gate connectivity, commutation barriers, and allowed basis identities.'
+        ]
+      ],
+      exercise: [
+        [
+          String.raw`2. Use $H X H = Z$ to simplify $H \cdot S \cdot S \cdot H$.
+3. Check your derivation in the scratchpad!`,
+          String.raw`2. Use $S \cdot S = Z$ and $H Z H = X$ to simplify $H \cdot S \cdot S \cdot H$.`
         ]
       ]
     },
@@ -374,7 +506,29 @@ Each gate is a tensor with input and output indices. A contraction eliminates in
 ### 3. Feynman Path Sums for Single Amplitudes
 
 For a target basis amplitude, insert resolutions of identity between gates and sum products of transition entries over intermediate basis strings. This computes one amplitude and its cost depends on which paths contribute.`,
-      workedExample: String.raw`Start in $\lvert00\rangle$. Apply $H$ on the left wire, then $\mathrm{CNOT}$ controlled by that wire. For $\lvert11\rangle$, the only contributing intermediate basis state is $\lvert10\rangle$. Its transition amplitudes are $1/\sqrt2$ and $1$, so the output amplitude is $1/\sqrt2$.`
+      workedExample: String.raw`Start in $\lvert00\rangle$. Apply $H$ on the left wire, then $\mathrm{CNOT}$ controlled by that wire. For $\lvert11\rangle$, the only contributing intermediate basis state is $\lvert10\rangle$. Its transition amplitudes are $1/\sqrt2$ and $1$, so the output amplitude is $1/\sqrt2$.`,
+      codeWalkthrough: String.raw`#### Sliced Gate Application Kernel in Rust (Bounds-Checked)
+
+~~~rust
+pub fn apply_sliced_single_qubit(
+    slice: &mut [Complex64],
+    local_qubit: usize,
+    u00: Complex64, u01: Complex64,
+    u10: Complex64, u11: Complex64,
+) {
+    let step = 1_usize.checked_shl(local_qubit as u32).expect("qubit index overflow");
+    assert!(slice.len().is_power_of_two() && step < slice.len(), "wire exceeds slice bounds");
+    let jump = step << 1;
+    for i in (0..slice.len()).step_by(jump) {
+        for j in 0..step {
+            let (i0, i1) = (i + j, i + j + step);
+            let (a, b) = (slice[i0], slice[i1]);
+            slice[i0] = u00 * a + u01 * b;
+            slice[i1] = u10 * a + u11 * b;
+        }
+    }
+}
+~~~`
     }
   }
 };

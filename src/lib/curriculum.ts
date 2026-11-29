@@ -73,6 +73,7 @@ export interface MasteryPack {
   packNumber: number;
   title: string;
   theme: string;
+  durationMinutes?: number;
   lectureIds: string[];
 }
 
@@ -248,7 +249,7 @@ export const LEGACY_TOPICS: Topic[] = [
     title: 'Quantum Observable Estimation & Clique Covers',
     subtitle: 'Adaptive Bayesian Shot Allocation and Posterior Covariance',
     description:
-      'Estimating Hamiltonian expectation values with minimal measurement budgets: commutation graphs, maximal clique covers, rotated clique circuits, and MCMC covariance integration.',
+      'Estimating Hamiltonian expectation values with minimal measurement budgets: shot bounds, commutation graphs, maximal clique covers, rotated clique circuits, Bayesian adaptive allocation, MCMC covariance integration, and hardware readout mitigation.',
     color: 'blue',
     symbol: '⟨H⟩',
     lectureIds: [
@@ -305,7 +306,7 @@ const REVISION_FOUR_TOPICS: Topic[] = [
   {
     ...LEGACY_TOPICS[0],
     title: 'Sets, maps, and proofs',
-    subtitle: '',
+    subtitle: 'Functions, Inverse Maps, and Foundational Proof Structure',
     description: 'Functions, inverse maps, and proof techniques.',
     lectureIds: ['L01-sets-maps-proofs']
   },
@@ -313,7 +314,7 @@ const REVISION_FOUR_TOPICS: Topic[] = [
     ...LEGACY_TOPICS[0],
     id: 'abstract-algebra',
     title: 'Groups and fields',
-    subtitle: '',
+    subtitle: 'Groups, Modular Arithmetic, and Finite Fields GF(2) & GF(p)',
     description: 'Groups, modular arithmetic, and finite fields.',
     lectureIds: ['L02-groups-modular-arithmetic', 'L03-finite-fields-gf2-gfp'],
     prerequisites: ['math-foundations']
@@ -322,7 +323,7 @@ const REVISION_FOUR_TOPICS: Topic[] = [
     ...LEGACY_TOPICS[0],
     id: 'linear-algebra',
     title: 'Linear algebra',
-    subtitle: '',
+    subtitle: 'Finite-Field Vector Spaces, Linear Maps, Spectra, and Hilbert Spaces',
     description: 'Vector spaces, linear maps, spectral invariants, and inner products.',
     lectureIds: [
       'L04-vector-spaces-finite-fields',
@@ -336,7 +337,7 @@ const REVISION_FOUR_TOPICS: Topic[] = [
     ...LEGACY_TOPICS[0],
     id: 'symplectic-geometry',
     title: 'Symplectic geometry',
-    subtitle: '',
+    subtitle: 'Bilinear Symplectic Forms, Sp(2n), and Transvection Generators',
     description: 'Bilinear forms and the maps that preserve them.',
     lectureIds: [
       'L06-bilinear-symplectic-forms',
@@ -349,7 +350,7 @@ const REVISION_FOUR_TOPICS: Topic[] = [
     ...LEGACY_TOPICS[0],
     id: 'graph-algorithms',
     title: 'Graph algorithms',
-    subtitle: '',
+    subtitle: 'Partition Refinement, Canonical Labeling, and Automorphism Search',
     description: 'Partitions, graph symmetries, and search.',
     lectureIds: ['L41-partition-refinement-backtracking'],
     prerequisites: ['abstract-algebra']
@@ -368,7 +369,7 @@ const REVISION_FOUR_TOPICS: Topic[] = [
     ...(topic.id === 'lanczos-algorithm'
       ? {
           title: 'Numerical linear algebra',
-          subtitle: '',
+          subtitle: 'Krylov Subspaces, Three-Term Recurrence, and Conditioning',
           description:
             'Krylov spaces, Lanczos iteration, and numerical stability. Matrix-free applications have their own lecture.',
           prerequisites: ['linear-algebra']
@@ -485,6 +486,44 @@ export function getAllLectures(): Lecture[] {
 
 export const ALL_LECTURES = getAllLectures();
 export const LECTURE_MAP = new Map(ALL_LECTURES.map((l) => [l.id, l]));
+
+function syncTopicPrerequisitesFromLectures(topics: Topic[], lectureMap: Map<string, Lecture>) {
+  const byId = new Map(lectureMap);
+  const directByLecture = new Map<string, string[]>();
+  const canReach = new Map<string, Set<string>>();
+
+  const ancestors = (id: string): Set<string> => {
+    const cached = canReach.get(id);
+    if (cached) return cached;
+    const result = new Set<string>();
+    const lec = byId.get(id);
+    for (const p of lec?.prerequisites ?? []) {
+      result.add(p);
+      for (const anc of ancestors(p)) result.add(anc);
+    }
+    canReach.set(id, result);
+    return result;
+  };
+
+  for (const lec of byId.values()) {
+    const raw = lec.prerequisites;
+    const direct = raw.filter((p) => !raw.some((other) => other !== p && ancestors(other).has(p)));
+    directByLecture.set(lec.id, direct);
+  }
+
+  for (const topic of topics) {
+    const incoming = new Set<string>();
+    for (const lecId of topic.lectureIds) {
+      for (const pId of directByLecture.get(lecId) ?? []) {
+        const pTopic = byId.get(pId)?.topicId;
+        if (pTopic && pTopic !== topic.id) incoming.add(pTopic);
+      }
+    }
+    topic.prerequisites = Array.from(incoming).sort();
+  }
+}
+
+syncTopicPrerequisitesFromLectures(TOPICS, LECTURE_MAP);
 
 function readerCatalog(lectures: Lecture[], topics: Topic[]) {
   return { lectures, topics, byId: new Map(lectures.map((lecture) => [lecture.id, lecture])) };
@@ -783,7 +822,11 @@ export const FOUR_HOUR_MASTERY_PATH: StudyPath = {
       id: track.id,
       packNumber,
       title: `Pack ${packNumber}: ${packTopics.map((t) => t.title).join(' / ')}`,
-      theme: packTopics.map((t) => t.subtitle).join(' · '),
+      theme: packTopics
+        .map((t) => t.subtitle || t.title)
+        .filter(Boolean)
+        .join(' · '),
+      durationMinutes: packLectures.reduce((sum, l) => sum + l.durationMinutes, 0),
       lectureIds: packLectures.map((l) => l.id)
     };
   })

@@ -1,4 +1,4 @@
-# Saturday 4: measurement, simulation, and performance
+# Session 4: measurement, simulation, and performance
 
 [Study plan](../../PLAN.md) · [Previous](../03-cliffords-stabilizers/README.md) · [Choose what follows](../../PERSONAL_PATH.md) · [My notes](../../notes/04-measurement-performance.md)
 

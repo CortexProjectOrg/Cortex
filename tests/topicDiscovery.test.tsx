@@ -42,6 +42,11 @@ describe('topic discovery', () => {
       'quantum-complexity'
     ]);
     expect(discoverTopics('grover').map((topic) => topic.id)).toEqual(['quantum-algorithms']);
+    expect(discoverTopics('pauli')[0]?.id).toBe('pauli-group');
+    expect(discoverTopics('pauli').map((topic) => topic.id)).not.toContain('abstract-algebra');
+    expect(discoverTopics('qma').map((topic) => topic.id)).toEqual(['quantum-complexity']);
+    expect(discoverTopics('qec')[0]?.id).toBe('quantum-error-correction');
+    expect(discoverTopics('acquire').map((topic) => topic.id)).toContain('aquire-measurement');
     expect(discoverTopics('bayes', 'probability').map((topic) => topic.id)).toContain(
       'probability-estimation'
     );

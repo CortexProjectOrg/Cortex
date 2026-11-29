@@ -13,6 +13,7 @@ export const CLASSICAL_COMPLEXITY_PACK = studyPack(
   {
     id: 'classical-complexity',
     title: 'Classical computational complexity',
+    subtitle: 'Cost Models, NP-Completeness, Randomized Amplification, and Space Bounds',
     description: 'Input size and cost models, NP reductions, randomized algorithms, and space complexity.',
     color: 'sage',
     symbol: 'P',
