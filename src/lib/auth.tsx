@@ -123,6 +123,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         google.initialize({
           client_id: configured,
           auto_select: false,
+          use_fedcm_for_button: true,
           callback: (response) => {
             if (response.credential) void acceptCredential(response.credential);
           }

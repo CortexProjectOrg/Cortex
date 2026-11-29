@@ -30,7 +30,10 @@ function server(workspace = emptyWorkspace()) {
   });
   return { request, get: () => workspace };
 }
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
 describe('account-owned workspace sessions', () => {
   it('waits for queued local edits when returning immediately to the same account', async () => {
     const { repo, values } = repository();
@@ -205,6 +208,23 @@ describe('account-owned workspace sessions', () => {
         .notes.map((n) => n.id)
         .sort()
     ).toEqual(['first', 'second']);
+    s.dispose();
+  });
+  it('invokes global fetch with a Window-compatible receiver even when passed bare fetch', async () => {
+    const cloud = server();
+    function strictWindowFetch(this: unknown, input: RequestInfo | URL, init?: RequestInit) {
+      if (this !== globalThis) {
+        throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation");
+      }
+      return cloud.request(input, init);
+    }
+    vi.stubGlobal('fetch', strictWindowFetch);
+    const s = new WorkspaceSession('user:A', repository().repo, globalThis.fetch);
+    await s.load();
+    s.setToken('A');
+    expect(await s.sync()).toBe(true);
+    expect(s.state.error).toBe('');
+    expect(s.state.syncState).toBe('synced');
     s.dispose();
   });
 });

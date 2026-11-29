@@ -70,7 +70,9 @@ it('renders the real Google button when its SDK loads after the sign-in panel', 
   const identity = google();
   act(() => document.querySelector('script')!.dispatchEvent(new Event('load')));
   await screen.findByRole('button', { name: 'Sign in with Google' });
-  expect(identity.initialize).toHaveBeenCalledWith(expect.objectContaining({ client_id: clientId }));
+  expect(identity.initialize).toHaveBeenCalledWith(
+    expect.objectContaining({ client_id: clientId, use_fedcm_for_button: true })
+  );
   expect(identity.renderButton).toHaveBeenCalled();
   expect(screen.queryByText('Loading Google sign-in…')).toBeNull();
 });

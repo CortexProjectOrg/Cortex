@@ -14,7 +14,12 @@ const { storage, auth, put } = vi.hoisted(() => {
   return {
     storage,
     put,
-    auth: { user: null as null | { uid: string }, isLoading: false, token: null, invalidateSession: vi.fn() }
+    auth: {
+      user: null as null | { uid: string },
+      isLoading: false,
+      token: null as null | string,
+      invalidateSession: vi.fn()
+    }
   };
 });
 vi.mock('../src/lib/auth', () => ({ useAuth: () => auth }));
@@ -41,7 +46,10 @@ function Consumer() {
 afterEach(() => {
   cleanup();
   storage.clear();
+  auth.user = null;
+  auth.token = null;
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
 });
 it('isolates real provider mounts across A → anonymous → B → A in StrictMode', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
@@ -75,4 +83,29 @@ it('isolates real provider mounts across A → anonymous → B → A in StrictMo
     if (key === 'user:B') expect(serialized).not.toContain('Private A');
     if (key === 'main') expect(serialized).not.toContain('Private A');
   }
+});
+
+it('syncs signed-in workspaces through a strict receiver-checked global fetch without Illegal invocation', async () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  function strictWindowFetch(this: unknown) {
+    if (this !== globalThis) {
+      throw new TypeError("Failed to execute 'fetch' on 'Window': Illegal invocation");
+    }
+    return Promise.resolve(Response.json({ workspace: emptyWorkspace(), revision: 1 }));
+  }
+  vi.stubGlobal('fetch', strictWindowFetch);
+  auth.user = { uid: 'sync-user' };
+  auth.token = 'verified-jwt';
+
+  render(
+    <StrictMode>
+      <WorkspaceProvider>
+        <Consumer />
+      </WorkspaceProvider>
+    </StrictMode>
+  );
+
+  await screen.findByText('empty');
+  await waitFor(() => expect(current.syncState).toBe('synced'));
+  expect(current.error).toBe('');
 });
