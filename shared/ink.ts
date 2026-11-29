@@ -2,9 +2,23 @@ import { z } from 'zod';
 
 export const CURRENT_LECTURE_EDITION = 7;
 
-const coordinate = z.number().finite().min(-100_000).max(100_000);
+const coordinate = z.number().finite().min(-10_000_000).max(10_000_000);
 const id = z.string().min(1).max(160);
 const color = z.string().regex(/^#[0-9a-f]{3}(?:[0-9a-f]{3})?(?:[0-9a-f]{2})?$/i);
+export const paperPatternSchema = z.enum(['blank', 'lines', 'grid', 'dots']);
+export const paperToneSchema = z.enum(['auto', 'cream', 'sepia', 'night']);
+export const canvasMetaSchema = z.object({
+  mode: z.literal('infinite-v1'),
+  pattern: paperPatternSchema.default('grid'),
+  tone: paperToneSchema.optional(),
+  camera: z
+    .object({
+      x: coordinate,
+      y: coordinate,
+      zoom: z.number().finite().min(0.01).max(64)
+    })
+    .optional()
+});
 export const strokeSchema = z.object({
   id,
   points: z
@@ -12,7 +26,7 @@ export const strokeSchema = z.object({
     .min(1)
     .max(50_000),
   color,
-  size: z.number().positive().max(100),
+  size: z.number().positive().max(10_000),
   isHighlighter: z.boolean().optional()
 });
 export const annotationSchema = z.object({
@@ -37,7 +51,8 @@ export const inkSchema = z.object({
       marginWidth: z.number().positive().max(10_000),
       version: z.number().int().min(1).max(CURRENT_LECTURE_EDITION)
     })
-    .optional()
+    .optional(),
+  canvas: canvasMetaSchema.optional()
 });
 
 export function parseInk(serialized: string) {

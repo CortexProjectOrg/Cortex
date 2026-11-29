@@ -11,7 +11,7 @@ import {
   Trash2,
   Undo2
 } from 'lucide-react';
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import type { InkStroke } from '../lib/ink';
 import {
   ERASER_THRESHOLD,
@@ -21,6 +21,7 @@ import {
   renderStrokeToPath,
   parseInkData
 } from '../lib/ink';
+import { getPaperTheme, resolveInkViewBox, resolveStrokeDisplayColor } from '../lib/infiniteCanvas';
 import { useAnnotationHistory } from './ink/useAnnotationHistory';
 
 interface InkCanvasProps {
@@ -49,17 +50,22 @@ export function InkCanvas({
   const [mode, setMode] = useState<'edit' | 'preview'>(readOnly ? 'preview' : 'edit');
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const initialParsed = useMemo(() => parseInkData(initialData), [initialData]);
+  const canvasMeta = initialParsed?.canvas;
   // The stored drawing has one coordinate system; resizing changes only its display size.
-  const [dimensions] = useState(() => {
-    const saved = parseInkData(initialData);
-    return { width: saved?.width || 800, height: saved?.height || minHeight };
-  });
+  const [dimensions] = useState(() => ({
+    width: initialParsed?.width || 800,
+    height: initialParsed?.height || minHeight
+  }));
+  const [viewBox] = useState(() => resolveInkViewBox(initialParsed, 800, minHeight));
 
   const { strokes, canUndo, canRedo, apply } = useAnnotationHistory(
     initialData,
     onChange,
     dimensions.width,
-    dimensions.height
+    dimensions.height,
+    canvasMeta ? null : undefined,
+    canvasMeta
   );
   const activePointer = useRef<number | null>(null);
   const cancelPointer = () => {
@@ -73,8 +79,8 @@ export function InkCanvas({
 
     const svg = e.currentTarget;
     const rect = svg.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) * dimensions.width) / rect.width;
-    const y = ((e.clientY - rect.top) * dimensions.height) / rect.height;
+    const x = viewBox.minX + ((e.clientX - rect.left) * viewBox.width) / rect.width;
+    const y = viewBox.minY + ((e.clientY - rect.top) * viewBox.height) / rect.height;
     const pressure = e.pressure && e.pressure > 0 ? e.pressure : 0.5;
 
     activePointer.current = e.pointerId;
@@ -102,8 +108,8 @@ export function InkCanvas({
 
     const svg = e.currentTarget;
     const rect = svg.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) * dimensions.width) / rect.width;
-    const y = ((e.clientY - rect.top) * dimensions.height) / rect.height;
+    const x = viewBox.minX + ((e.clientX - rect.left) * viewBox.width) / rect.width;
+    const y = viewBox.minY + ((e.clientY - rect.top) * viewBox.height) / rect.height;
     const pressure = e.pressure && e.pressure > 0 ? e.pressure : 0.5;
 
     if (activeTool === 'eraser') {
@@ -135,11 +141,12 @@ export function InkCanvas({
     if (currentStroke) apply((doc) => ({ ...doc, strokes: [...doc.strokes, currentStroke] }));
     setCurrentStroke(null);
   };
+  const eraseThreshold = Math.max(ERASER_THRESHOLD, viewBox.width * 0.03);
   const eraseAtPoint = (x: number, y: number) =>
     apply((doc) => ({
       ...doc,
       strokes: doc.strokes.filter(
-        (stroke) => !stroke.points.some(([sx, sy]) => Math.hypot(sx - x, sy - y) < ERASER_THRESHOLD)
+        (stroke) => !stroke.points.some(([sx, sy]) => Math.hypot(sx - x, sy - y) < eraseThreshold)
       )
     }));
   const handleUndo = () => apply('undo');
@@ -149,7 +156,7 @@ export function InkCanvas({
   };
 
   const downloadSvg = () => {
-    const svgStr = inkToSvgString(strokes, dimensions.width, dimensions.height);
+    const svgStr = inkToSvgString(strokes, viewBox.width, viewBox.height, [], viewBox);
     const blob = new Blob([svgStr], { type: 'image/svg+xml' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -158,6 +165,17 @@ export function InkCanvas({
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
+
+  const paperTheme = getPaperTheme(canvasMeta?.tone, 'light');
+  const paperPattern = canvasMeta?.pattern ?? 'dots';
+  const surfaceBg =
+    paperPattern === 'lines'
+      ? `repeating-linear-gradient(to bottom, transparent, transparent 27px, ${paperTheme.minorStroke} 27px, ${paperTheme.minorStroke} 28px) ${paperTheme.background}`
+      : paperPattern === 'grid'
+        ? `linear-gradient(${paperTheme.minorStroke} 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, ${paperTheme.minorStroke} 1px, transparent 1px) 0 0 / 24px 24px ${paperTheme.background}`
+        : paperPattern === 'blank'
+          ? paperTheme.background
+          : `radial-gradient(circle, ${paperTheme.dotColor} 1px, transparent 1px) 0 0 / 24px 24px ${paperTheme.background}`;
 
   return (
     <div
@@ -365,13 +383,13 @@ export function InkCanvas({
       {/* SVG Canvas */}
       <svg
         className="ink-drawing-surface"
-        viewBox={`0 0 ${dimensions.width} ${dimensions.height}`}
+        viewBox={`${viewBox.minX} ${viewBox.minY} ${viewBox.width} ${viewBox.height}`}
         width="100%"
         style={{
           display: 'block',
           touchAction: 'pan-y',
           cursor: readOnly || mode === 'preview' ? 'default' : activeTool === 'eraser' ? 'cell' : 'crosshair',
-          background: 'radial-gradient(circle, #e2e4da 1px, transparent 1px) 0 0 / 24px 24px #fffefa'
+          background: surfaceBg
         }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -383,14 +401,21 @@ export function InkCanvas({
         {strokes.map((stroke) => {
           const d = renderStrokeToPath(stroke);
           const opacity = stroke.isHighlighter ? 0.35 : 1;
-          return <path key={stroke.id} d={d} fill={stroke.color} opacity={opacity} />;
+          return (
+            <path
+              key={stroke.id}
+              d={d}
+              fill={resolveStrokeDisplayColor(stroke.color, paperTheme.isDark)}
+              opacity={opacity}
+            />
+          );
         })}
 
         {/* Live stroke currently being drawn */}
         {currentStroke && (
           <path
             d={renderStrokeToPath(currentStroke)}
-            fill={currentStroke.color}
+            fill={resolveStrokeDisplayColor(currentStroke.color, paperTheme.isDark)}
             opacity={currentStroke.isHighlighter ? 0.35 : 1}
           />
         )}

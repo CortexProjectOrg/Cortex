@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { parseInk } from './ink.js';
+import { paperPatternSchema, paperToneSchema, parseInk } from './ink.js';
 
 export const MAX_WORKSPACE_BYTES = 3_500_000;
 const id = z
@@ -65,7 +65,9 @@ export const preferencesSchema = z
     fontScale: scale.optional(),
     order: sectionList.refine((v) => v.length === 4).optional(),
     hidden: sectionList.optional(),
-    sidebarCollapsed: z.boolean().optional()
+    sidebarCollapsed: z.boolean().optional(),
+    canvasPattern: paperPatternSchema.optional(),
+    canvasTone: paperToneSchema.optional()
   })
   .strict();
 export const workspaceSchema = z.object({

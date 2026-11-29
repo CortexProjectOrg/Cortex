@@ -941,6 +941,15 @@ h3 {
   padding: 8px;
   white-space: nowrap;
 }
+.blank-page-toggle {
+  white-space: nowrap;
+}
+.notebook-lecture-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
 .annotate-button {
   background: var(--cortex-canopy);
   border-color: #5e8d69;

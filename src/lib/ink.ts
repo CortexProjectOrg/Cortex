@@ -1,5 +1,11 @@
 import { getStroke } from 'perfect-freehand';
-import { inkSchema, parseInk } from '../../shared/ink';
+import { z } from 'zod';
+import { canvasMetaSchema, inkSchema, paperPatternSchema, paperToneSchema, parseInk } from '../../shared/ink';
+
+export type PaperPattern = z.infer<typeof paperPatternSchema>;
+export type PaperTone = z.infer<typeof paperToneSchema>;
+export type InkCanvasMeta = z.infer<typeof canvasMetaSchema>;
+export type CanvasCamera = NonNullable<InkCanvasMeta['camera']>;
 
 export interface InkPoint {
   x: number;
@@ -62,6 +68,7 @@ export interface InkData {
   strokes: InkStroke[];
   textAnnotations?: TextAnnotation[];
   visualization?: InkVisualizationMeta;
+  canvas?: InkCanvasMeta;
 }
 
 export function getSvgPathFromStroke(stroke: number[][]): string {
@@ -106,8 +113,9 @@ export function serializeInk(
   strokes: InkStroke[],
   width = 960,
   height = 1600,
-  visualization: InkVisualizationMeta = CANONICAL_PAGE_GEOMETRY,
-  textAnnotations: TextAnnotation[] = []
+  visualization: InkVisualizationMeta | undefined = CANONICAL_PAGE_GEOMETRY,
+  textAnnotations: TextAnnotation[] = [],
+  canvas?: InkCanvasMeta
 ): string {
   const data: InkData = {
     version: 2,
@@ -115,9 +123,14 @@ export function serializeInk(
     height,
     strokes,
     textAnnotations,
-    visualization
+    ...(visualization ? { visualization } : {}),
+    ...(canvas ? { canvas } : {})
   };
   return JSON.stringify(data);
+}
+
+export function serializeCanvasInk(strokes: InkStroke[], canvas: InkCanvasMeta): string {
+  return serializeInk(strokes, 960, 1600, undefined, [], canvas);
 }
 
 export function parseInkData(serialized?: string): InkData | null {
@@ -144,9 +157,14 @@ export function inkToSvgString(
   strokes: InkStroke[],
   width = 960,
   height = 1600,
-  textAnnotations: TextAnnotation[] = []
+  textAnnotations: TextAnnotation[] = [],
+  viewBox?: { minX: number; minY: number; width: number; height: number }
 ): string {
-  inkSchema.parse({ version: 2, width, height, strokes, textAnnotations });
+  const vbX = viewBox?.minX ?? 0;
+  const vbY = viewBox?.minY ?? 0;
+  const vbW = viewBox?.width ?? width;
+  const vbH = viewBox?.height ?? height;
+  inkSchema.parse({ version: 2, width: vbW, height: vbH, strokes, textAnnotations });
   const paths = strokes
     .map((stroke) => {
       const d = renderStrokeToPath(stroke);
@@ -162,7 +180,7 @@ export function inkToSvgString(
     })
     .join('\n  ');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vbX} ${vbY} ${vbW} ${vbH}" width="${vbW}" height="${vbH}">
   ${paths}
   ${texts}
 </svg>`;
