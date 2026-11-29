@@ -32,29 +32,37 @@ export function DagRamificationExplorer({
           <p className="subtle">{before ? 'No prerequisites' : 'No dependent lectures'}</p>
         )}
         <ul className="connection-list">
-          {ids.slice(0, expanded[key] ? undefined : 4).map((n) => (
-            <li key={n}>
-              <button
-                type="button"
-                onClick={() => onSelect(n)}
-                aria-label={'Explore ' + graph.nodes.get(n)!.title}
-              >
-                <strong>{graph.nodes.get(n)!.title}</strong>
-                {completed.has(n) && (
-                  <small>
-                    <Check size={12} /> Done
-                  </small>
-                )}
-                {track && !track.has(n) && <small>Outside this track</small>}
-                <ChevronRight size={15} />
-              </button>
-            </li>
-          ))}
+          {ids.slice(0, expanded[key] ? undefined : 4).map((n) => {
+            const done = completed.has(n);
+            const outside = Boolean(track && !track.has(n));
+            return (
+              <li key={n}>
+                <button
+                  type="button"
+                  onClick={() => onSelect(n)}
+                  aria-label={'Explore ' + graph.nodes.get(n)!.title}
+                >
+                  {(done || outside) && (
+                    <span className="connection-meta">
+                      {done && (
+                        <small>
+                          <Check size={12} /> Done
+                        </small>
+                      )}
+                      {outside && <small>Outside this track</small>}
+                    </span>
+                  )}
+                  <strong>{graph.nodes.get(n)!.title}</strong>
+                  <ChevronRight size={15} />
+                </button>
+              </li>
+            );
+          })}
         </ul>
         {ids.length > 4 && (
           <button
             type="button"
-            className="text-button"
+            className="text-button connection-more"
             aria-expanded={!!expanded[key]}
             onClick={() => setExpanded({ ...expanded, [key]: !expanded[key] })}
           >

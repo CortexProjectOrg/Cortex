@@ -171,7 +171,7 @@ function LectureReaderContent() {
         </div>
       )}
       {historicalCorrection && (
-        <details>
+        <details className="reader-correction-banner">
           <summary>Correction for this saved edition</summary>
           <p>{historicalCorrection}</p>
         </details>

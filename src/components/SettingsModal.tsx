@@ -8,7 +8,8 @@ import {
   Moon,
   RefreshCw,
   Sun,
-  Upload
+  Upload,
+  X
 } from 'lucide-react';
 import { useRef } from 'react';
 import { useAuth } from '../lib/auth';
@@ -76,7 +77,7 @@ export function SettingsModal({
         <div className="modal-heading">
           <h2>Settings</h2>
           <button type="button" className="icon-button" aria-label="Close dialog" onClick={onClose}>
-            ✕
+            <X size={18} />
           </button>
         </div>
 
@@ -160,18 +161,17 @@ export function SettingsModal({
             </div>
           ) : (
             <div>
-              <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '14px' }}>
+              <p className="settings-note">
                 Sign in to sync your notes. Local notes stay separate; use a backup to import them into your
-                account.
+                account. Your guest study progress, favorites, and preferences will join your account.
               </p>
-              <p>Your guest study progress, favorites, and preferences will join your account.</p>
-              <label>
+              <label className="settings-checkbox">
                 <input
                   type="checkbox"
                   checked={keepGuestLocal}
                   onChange={(e) => setKeepGuestLocal(e.target.checked)}
-                />{' '}
-                Keep guest study on this device
+                />
+                <span>Keep guest study on this device</span>
               </label>
               <GoogleSignInButton />
               {authWarning ? (
@@ -192,14 +192,15 @@ export function SettingsModal({
               ) : null}
             </div>
           )}
+          {user && !token && (
+            <div style={{ marginTop: '12px' }}>
+              <p className="settings-note" role="status">
+                {authWarning}
+              </p>
+              <GoogleSignInButton />
+            </div>
+          )}
         </section>
-
-        {user && !token && (
-          <div>
-            <p role="status">{authWarning}</p>
-            <GoogleSignInButton />
-          </div>
-        )}
         {/* Appearance */}
         <section className="settings-section">
           <div className="small-heading">

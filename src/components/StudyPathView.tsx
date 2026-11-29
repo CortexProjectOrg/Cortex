@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { formatStudyTime } from '../lib/studyTime';
 import { StudyRow } from './ui/StudyRow';
 import { Link } from 'react-router-dom';
@@ -33,12 +34,20 @@ export function StudyPathView() {
               <div className="lecture-list">
                 {pack.lectureIds.map((id) => {
                   const lecture = LECTURE_MAP.get(id)!;
+                  const done = data.completedLectures.includes(id);
                   return (
                     <StudyRow
                       key={id}
                       title={lecture.title}
                       to={lectureRoute(lecture.topicId, id)}
-                      leading={<span className="lecture-number">{lecture.lectureNumber}</span>}
+                      detail={done ? 'Done' : '~' + formatStudyTime(lecture.durationMinutes)}
+                      leading={
+                        done ? (
+                          <Check size={16} aria-label="Completed" />
+                        ) : (
+                          <span className="lecture-number">{lecture.lectureNumber}</span>
+                        )
+                      }
                     />
                   );
                 })}

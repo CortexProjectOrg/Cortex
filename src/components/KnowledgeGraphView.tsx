@@ -1,8 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { ALL_LECTURES, FOUR_HOUR_MASTERY_PATH, LECTURE_MAP } from '../lib/curriculumCatalog';
-import { getKnowledgeDAG, projectCatalogStudyGraph } from '../lib/knowledgeGraph';
+import {
+  getKnowledgeDAG,
+  projectCatalogStudyGraph,
+  projectDirectCatalogStudyGraph
+} from '../lib/knowledgeGraph';
 import { getReadiness, getShortestRoute, getStudyOrder } from '../lib/studyGraph';
 import { trackAnchor } from '../lib/studyDashboard';
 import { formatStudyTime } from '../lib/studyTime';
@@ -16,7 +20,9 @@ import { Modal } from './ui/Modal';
 import { useMediaQuery } from './ui/useMediaQuery';
 import './knowledgeMap.css';
 
-const graph = projectCatalogStudyGraph(getKnowledgeDAG());
+const dag = getKnowledgeDAG();
+const graph = projectDirectCatalogStudyGraph(dag);
+const readinessGraph = projectCatalogStudyGraph(dag);
 const lectureUrl = (id: string) => '/connections/lecture/' + encodeURIComponent(id);
 export function LegacyTree() {
   const { active } = usePaperStudySession();
@@ -48,12 +54,16 @@ function CatalogConnections({
   track?: Set<string>;
 }) {
   const { data } = useWorkspace(),
-    lecture = LECTURE_MAP.get(id)!;
+    lecture = LECTURE_MAP.get(id)!,
+    dagNode = dag.nodes.get(id);
   const done = useMemo(() => new Set(data.completedLectures), [data.completedLectures]);
-  const readiness = getReadiness(graph, id, done),
+  const readiness = getReadiness(readinessGraph, id, done),
     order = getStudyOrder(graph, id, done);
   const [start, setStart] = useState('');
   const route = start ? getShortestRoute(graph, start, id) : [];
+  const derivedPrerequisites = dagNode?.derivedPrerequisites ?? [];
+  const derivedUnlocked = dagNode?.derivedUnlocked ?? [];
+  const derivedCount = derivedPrerequisites.length + derivedUnlocked.length;
   return (
     <>
       <DagRamificationExplorer graph={graph} id={id} completed={done} onSelect={select} track={track}>
@@ -64,6 +74,7 @@ function CatalogConnections({
         <p className="subtle">
           {'Lecture ' +
             lecture.lectureNumber +
+            (dagNode ? ' · Level ' + dagNode.topologicalRank : '') +
             ' · ' +
             formatStudyTime(lecture.durationMinutes) +
             ' · Pack ' +
@@ -91,6 +102,59 @@ function CatalogConnections({
           Open in graph
         </Link>
       </div>
+      {derivedCount > 0 && (
+        <details className="study-disclosure">
+          <summary>Indirect connections (derived · {derivedCount})</summary>
+          <p className="subtle">
+            Transitive dependencies bypassed through intermediate lectures—kept off the graph to avoid visual
+            clutter.
+          </p>
+          {derivedPrerequisites.length > 0 && (
+            <div className="derived-group">
+              <h3>Indirect prerequisites ({derivedPrerequisites.length})</h3>
+              <div className="derived-list">
+                {derivedPrerequisites.map((pId) => (
+                  <button
+                    type="button"
+                    key={pId}
+                    className="study-row text-button"
+                    onClick={() => select(pId)}
+                  >
+                    <span>{graph.nodes.get(pId)?.title}</span>
+                    {done.has(pId) && (
+                      <small className="subtle">
+                        <Check size={12} aria-hidden="true" /> Done
+                      </small>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {derivedUnlocked.length > 0 && (
+            <div className="derived-group">
+              <h3>Derived unlocks ({derivedUnlocked.length})</h3>
+              <div className="derived-list">
+                {derivedUnlocked.map((uId) => (
+                  <button
+                    type="button"
+                    key={uId}
+                    className="study-row text-button"
+                    onClick={() => select(uId)}
+                  >
+                    <span>{graph.nodes.get(uId)?.title}</span>
+                    {done.has(uId) && (
+                      <small className="subtle">
+                        <Check size={12} aria-hidden="true" /> Done
+                      </small>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </details>
+      )}
       <details className="study-disclosure">
         <summary>Study order</summary>
         <ol>
@@ -193,7 +257,9 @@ export function ConnectionsPage() {
 export function KnowledgeGraphView({ history }: { history?: Map<string, CanvasSnapshot> }) {
   const [q] = useSearchParams(),
     location = useLocation(),
-    navigate = useNavigate();
+    navigate = useNavigate(),
+    { data } = useWorkspace();
+  const completed = useMemo(() => new Set(data.completedLectures), [data.completedLectures]);
   const root = q.get('focus') && graph.nodes.has(q.get('focus')!) ? q.get('focus')! : ALL_LECTURES[0].id;
   const historyKey = location.key + ':' + root;
   const snapshot = useMemo(() => {
@@ -254,8 +320,9 @@ export function KnowledgeGraphView({ history }: { history?: Map<string, CanvasSn
       <div className="graph-stage">
         <InteractiveDagCanvas
           key={historyKey}
-          dag={getKnowledgeDAG()}
+          dag={dag}
           root={root}
+          completed={completed}
           historyEntry={snapshot}
           onInfo={(id, button) => {
             opener.current = button;

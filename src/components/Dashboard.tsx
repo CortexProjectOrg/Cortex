@@ -87,6 +87,7 @@ export function Dashboard() {
               <div className="study-actions">
                 {[-1, 1].map((step) => (
                   <button
+                    type="button"
                     className="icon-button"
                     key={step}
                     aria-label={'Move ' + labels[id] + (step < 0 ? ' up' : ' down')}
@@ -100,6 +101,7 @@ export function Dashboard() {
             </div>
           ))}
           <button
+            type="button"
             className="text-button"
             onClick={() =>
               update((ws) => ({
@@ -171,6 +173,7 @@ export function Dashboard() {
               ))}
               {items.length > 4 && (
                 <button
+                  type="button"
                   className="text-button"
                   aria-expanded={!!all}
                   onClick={() => setExpanded({ ...expanded, [id]: !all })}
@@ -180,12 +183,10 @@ export function Dashboard() {
                 </button>
               )}
               {id === 'completed' && lists.earlier.length > 0 && (
-                <details>
+                <details className="study-earlier">
                   <summary>Earlier completions ({lists.earlier.length})</summary>
                   {lists.earlier.map((l) => (
-                    <Link className="study-row" key={l.id} to={'/connections/lecture/' + l.id}>
-                      {l.title}
-                    </Link>
+                    <StudyRow key={l.id} title={l.title} to={'/connections/lecture/' + l.id} />
                   ))}
                 </details>
               )}

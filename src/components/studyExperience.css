@@ -12,7 +12,7 @@
   max-width: min(70vw, 24rem);
 }
 .study-panel,
-.study-disclosure,
+details.study-disclosure,
 .connection-focus,
 .graph-stage {
   background: var(--surface);
@@ -20,7 +20,7 @@
   border-radius: 14px;
 }
 .study-panel,
-.study-disclosure,
+details.study-disclosure,
 .connection-focus {
   padding: clamp(0.9rem, 2vw, 1.4rem);
 }
@@ -67,17 +67,54 @@
 .study-favorite[aria-pressed='true'] svg {
   fill: var(--cortex-amber);
 }
-.study-disclosure summary,
+details.study-disclosure summary,
 .study-panel summary {
   cursor: pointer;
   font-weight: 600;
   line-height: 1.6;
 }
-.study-disclosure[open] summary {
+details.study-disclosure[open] summary {
   margin-bottom: 0.8rem;
 }
-.study-disclosure select {
+details.study-disclosure select {
   max-width: 100%;
+}
+.study-earlier {
+  margin-top: 0.75rem;
+}
+.lecture-list .study-row,
+.topic-lecture-list .study-row {
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.lecture-list .study-row:first-child,
+.topic-lecture-list .study-row:first-child {
+  border-top: 0;
+}
+.lecture-list .study-row-title,
+.topic-lecture-list .study-row-title {
+  padding: 13px 16px;
+  min-height: 46px;
+}
+.lecture-list .study-row-title:hover,
+.topic-lecture-list .study-row-title:hover {
+  background: var(--soft);
+}
+.derived-group {
+  margin-top: 0.9rem;
+}
+.derived-group h3 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0 0 0.45rem;
+}
+.derived-list {
+  display: grid;
+}
+.derived-list .study-row {
+  width: 100%;
+  text-align: left;
 }
 .study-page .connection-focus {
   border-top: 3px solid var(--cortex-amber);
@@ -118,6 +155,39 @@
 .compact-node[data-selected='true'] {
   border: 2px solid var(--accent);
   box-shadow: inset 4px 0 var(--cortex-amber);
+}
+.compact-node[data-relation='indirect'] {
+  border-style: dashed;
+  border-color: var(--cortex-amber);
+}
+.compact-node-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.compact-node-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+.compact-node[data-status='completed'] .compact-node-status {
+  color: var(--accent);
+}
+.compact-node-badge {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+.compact-node[data-relation='indirect'] .compact-node-badge {
+  background: color-mix(in srgb, var(--cortex-amber) 18%, var(--surface));
+  color: var(--ink);
 }
 .compact-node strong {
   line-height: 1.2;

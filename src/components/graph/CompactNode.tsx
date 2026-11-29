@@ -1,5 +1,6 @@
-import { ArrowDownFromLine, ArrowUpFromLine, Info } from 'lucide-react';
+import { ArrowDownFromLine, ArrowUpFromLine, CheckCircle2, Info, Lock, Sparkles } from 'lucide-react';
 import type { StudyDirection } from '../../lib/studyGraph';
+export type NodeRelation = 'selected' | 'direct-prereq' | 'direct-unlock' | 'indirect';
 export function CompactNode({
   title,
   incoming,
@@ -7,7 +8,9 @@ export function CompactNode({
   isOpen,
   toggle,
   info,
-  selected = false
+  selected = false,
+  relation,
+  status
 }: {
   title: string;
   incoming: number;
@@ -16,9 +19,56 @@ export function CompactNode({
   toggle: (d: StudyDirection) => void;
   info: (opener: HTMLButtonElement) => void;
   selected?: boolean;
+  relation?: NodeRelation;
+  status?: 'completed' | 'ready' | 'locked';
 }) {
+  const relationLabel =
+    relation === 'indirect'
+      ? 'Indirect'
+      : relation === 'direct-prereq'
+        ? 'Prerequisite'
+        : relation === 'direct-unlock'
+          ? 'Next'
+          : null;
   return (
-    <article className="compact-node" aria-label={title} data-selected={selected}>
+    <article
+      className="compact-node"
+      aria-label={title}
+      data-selected={selected}
+      data-relation={relation}
+      data-status={status}
+    >
+      {(status || relationLabel) && (
+        <div className="compact-node-meta">
+          {status && (
+            <span className="compact-node-status">
+              {status === 'completed' ? (
+                <>
+                  <CheckCircle2 size={12} aria-hidden="true" /> Done
+                </>
+              ) : status === 'ready' ? (
+                <>
+                  <Sparkles size={12} aria-hidden="true" /> Ready
+                </>
+              ) : (
+                <>
+                  <Lock size={12} aria-hidden="true" /> Locked
+                </>
+              )}
+            </span>
+          )}
+          {relationLabel && (
+            <span
+              className="compact-node-badge"
+              title={
+                relation === 'indirect' ? 'Indirectly connected through intermediate lectures' : undefined
+              }
+            >
+              {relationLabel}
+            </span>
+          )}
+        </div>
+      )}
       <strong>{title}</strong>
       <div className="study-actions">
         {(['prerequisites', 'unlocks'] as const).map((d) => {

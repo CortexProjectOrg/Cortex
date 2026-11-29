@@ -961,6 +961,22 @@ h3 {
   color: var(--muted);
   font-size: 13px;
 }
+.reader-correction-banner {
+  padding: 12px clamp(16px, 4vw, 45px);
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 13px;
+}
+.reader-correction-banner summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+}
+.reader-correction-banner p {
+  margin-top: 8px;
+  line-height: 1.6;
+  color: var(--ink);
+}
 .breadcrumb {
   font-size: 11px;
   color: var(--muted);
@@ -2433,6 +2449,31 @@ h3 {
 }
 :root[data-theme='dark'] :is(input, textarea, select) {
   background: var(--surface);
+}
+:root[data-theme='dark'] :is(.reader-end, .path-intro) {
+  background: var(--soft);
+}
+:root[data-theme='dark'] .paper-error {
+  background: #331d1d;
+  color: #f6b8b8;
+  border-left-color: #e06c6c;
+}
+.settings-note {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+  margin-bottom: 12px;
+}
+.settings-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 14px;
+  cursor: pointer;
+}
+.settings-checkbox input {
+  accent-color: var(--accent);
 }
 @media (max-width: 900px) {
   .graph-content {

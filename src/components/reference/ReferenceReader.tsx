@@ -215,7 +215,7 @@ export function ReferenceReader() {
           <div className="notes-panel-heading">
             <div>
               <span className="eyebrow">MARGIN NOTES</span>
-              <h3>Lecture Notes</h3>
+              <h3>Reference Notes</h3>
             </div>
             <button
               type="button"
