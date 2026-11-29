@@ -1,3 +1,4 @@
+import { Modal } from './ui/Modal';
 import {
   ArrowDownToLine,
   Cloud,
@@ -9,7 +10,7 @@ import {
   Sun,
   Upload
 } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useAuth } from '../lib/auth';
 import { mergeWorkspace, validateWorkspace } from '../lib/model';
 import { useWorkspace } from '../lib/workspace';
@@ -33,19 +34,10 @@ export function SettingsModal({
   installed,
   offlineReady
 }: SettingsModalProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { data, update, syncState, triggerSync, needsRecovery, recover } = useWorkspace();
-  const { user, token, logout, authWarning } = useAuth();
-
-  useEffect(() => {
-    if (open && !dialogRef.current?.open) {
-      dialogRef.current?.showModal();
-    } else if (!open && dialogRef.current?.open) {
-      dialogRef.current?.close();
-    }
-  }, [open]);
+  const { user, token, logout, authWarning, keepGuestLocal, setKeepGuestLocal } = useAuth();
 
   const exportBackup = () => {
     const backup = {
@@ -79,18 +71,7 @@ export function SettingsModal({
   };
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="modal settings-modal"
-      aria-label="Settings"
-      onCancel={(e) => {
-        e.preventDefault();
-        onClose();
-      }}
-      onClick={(e) => {
-        if (e.target === dialogRef.current) onClose();
-      }}
-    >
+    <Modal open={open} onClose={onClose} label="Settings" className="settings-modal">
       <div className="modal-inner">
         <div className="modal-heading">
           <h2>Settings</h2>
@@ -183,6 +164,15 @@ export function SettingsModal({
                 Sign in to sync your notes. Local notes stay separate; use a backup to import them into your
                 account.
               </p>
+              <p>Your guest study progress, favorites, and preferences will join your account.</p>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={keepGuestLocal}
+                  onChange={(e) => setKeepGuestLocal(e.target.checked)}
+                />{' '}
+                Keep guest study on this device
+              </label>
               <GoogleSignInButton />
               {authWarning ? (
                 <div
@@ -223,7 +213,9 @@ export function SettingsModal({
                   key={theme}
                   type="button"
                   className={data.theme === theme ? 'selected' : ''}
-                  onClick={() => update((cur) => ({ ...cur, theme }))}
+                  onClick={() =>
+                    update((cur) => ({ ...cur, theme, preferences: { ...cur.preferences, theme } }))
+                  }
                 >
                   {theme === 'light' ? <Sun size={14} /> : theme === 'dark' ? <Moon size={14} /> : null}
                   {theme[0].toUpperCase() + theme.slice(1)}
@@ -241,7 +233,13 @@ export function SettingsModal({
                   type="button"
                   className={data.fontScale === scale ? 'selected' : ''}
                   aria-label={`Reading size ${index + 1}`}
-                  onClick={() => update((cur) => ({ ...cur, fontScale: scale }))}
+                  onClick={() =>
+                    update((cur) => ({
+                      ...cur,
+                      fontScale: scale,
+                      preferences: { ...cur.preferences, fontScale: scale }
+                    }))
+                  }
                   style={{ fontSize: `${12 + index * 2}px` }}
                 >
                   A
@@ -305,6 +303,6 @@ export function SettingsModal({
           </div>
         </section>
       </div>
-    </dialog>
+    </Modal>
   );
 }

@@ -5,8 +5,6 @@ import {
   Highlighter,
   Lock,
   MousePointer,
-  PanelRightClose,
-  PanelRightOpen,
   Pen,
   Redo2,
   ShieldCheck,
@@ -36,8 +34,6 @@ interface AnnotationToolbarProps {
   onRedo: () => void;
   hasContent: boolean;
   onClear: () => void;
-  onToggleSideNotes?: () => void;
-  sideNotesOpen?: boolean;
 }
 
 export function AnnotationToolbar({
@@ -58,9 +54,7 @@ export function AnnotationToolbar({
   canRedo,
   onRedo,
   hasContent,
-  onClear,
-  onToggleSideNotes,
-  sideNotesOpen = false
+  onClear
 }: AnnotationToolbarProps) {
   return (
     <div
@@ -308,33 +302,6 @@ export function AnnotationToolbar({
           >
             <Trash2 size={14} />
           </button>
-        )}
-
-        {onToggleSideNotes && (
-          <>
-            <span
-              style={{
-                width: '1px',
-                height: '18px',
-                background: 'var(--line)',
-                margin: '0 4px'
-              }}
-            />
-            <button
-              type="button"
-              className="button small secondary"
-              onClick={onToggleSideNotes}
-              style={{
-                padding: '4px 10px',
-                minHeight: '28px',
-                fontSize: '11px',
-                borderRadius: '16px'
-              }}
-            >
-              {sideNotesOpen ? <PanelRightClose size={13} /> : <PanelRightOpen size={13} />}
-              <span>{sideNotesOpen ? 'Hide Scratchpad' : 'Open notes'}</span>
-            </button>
-          </>
         )}
       </div>
     </div>

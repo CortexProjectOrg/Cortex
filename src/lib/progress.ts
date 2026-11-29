@@ -1,5 +1,16 @@
 import { ALL_LECTURES, FOUR_HOUR_MASTERY_PATH, LECTURE_MAP } from './curriculumCatalog';
 import type { Workspace } from './model';
+export function startLecture(workspace: Workspace, id: string): Workspace {
+  const entry = workspace.lectureProgress[id];
+  if (entry?.startedAt || workspace.completedLectures.includes(id)) return workspace;
+  return {
+    ...workspace,
+    lectureProgress: {
+      ...workspace.lectureProgress,
+      [id]: { ...entry, status: 'in-progress', startedAt: new Date().toISOString() }
+    }
+  };
+}
 export function toggleLecture(workspace: Workspace, id: string): Workspace {
   const done = !workspace.completedLectures.includes(id);
   return {
@@ -10,7 +21,9 @@ export function toggleLecture(workspace: Workspace, id: string): Workspace {
     lectureProgress: {
       ...workspace.lectureProgress,
       [id]: {
-        status: done ? 'completed' : 'in-progress',
+        ...workspace.lectureProgress[id],
+        completion: done ? 'done' : 'undone',
+        status: done ? 'completed' : workspace.lectureProgress[id]?.startedAt ? 'in-progress' : 'available',
         completedAt: done ? new Date().toISOString() : undefined
       }
     }

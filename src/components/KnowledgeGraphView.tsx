@@ -11,7 +11,7 @@ import { usePaperStudySession } from '../lib/paperStudySession';
 import { useWorkspace } from '../lib/workspace';
 import { DagRamificationExplorer } from './DagRamificationExplorer';
 import { InteractiveDagCanvas, type CanvasSnapshot } from './InteractiveDagCanvas';
-import { LectureProgressButtons } from './ui/StudyControls';
+import { FavoriteButton, LectureProgressButtons } from './ui/StudyControls';
 import { Modal } from './ui/Modal';
 import { useMediaQuery } from './ui/useMediaQuery';
 import './knowledgeMap.css';
@@ -59,6 +59,7 @@ function CatalogConnections({
       <DagRamificationExplorer graph={graph} id={id} completed={done} onSelect={select} track={track}>
         <div className="section-title">
           <h2>{lecture.title}</h2>
+          <FavoriteButton id={id} title={lecture.title} />
         </div>
         <p className="subtle">
           {'Lecture ' +
@@ -147,7 +148,7 @@ export function ConnectionsPage() {
     [q] = useSearchParams(),
     navigate = useNavigate(),
     { data } = useWorkspace();
-  const pack = FOUR_HOUR_MASTERY_PATH.packs.find((p) => String(p.packNumber) === trackId);
+  const pack = FOUR_HOUR_MASTERY_PATH.packs.find((p) => p.id === trackId);
   const focus = q.get('focus');
   const id = pack
     ? focus && graph.nodes.has(focus)
@@ -155,9 +156,7 @@ export function ConnectionsPage() {
       : trackAnchor(pack.lectureIds, data.completedLectures)
     : lectureId;
   const select = (key: string) =>
-    navigate(
-      pack ? '/connections/track/' + pack.packNumber + '?focus=' + encodeURIComponent(key) : lectureUrl(key)
-    );
+    navigate(pack ? '/connections/track/' + pack.id + '?focus=' + encodeURIComponent(key) : lectureUrl(key));
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
@@ -175,6 +174,7 @@ export function ConnectionsPage() {
         <h1 ref={heading} tabIndex={-1}>
           {pack ? pack.title : 'Connections'}
         </h1>
+        {pack && <FavoriteButton id={pack.id} kind="track" title={pack.title} />}
       </header>
       {pack && (
         <details className="study-disclosure">

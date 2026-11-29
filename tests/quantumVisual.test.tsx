@@ -176,16 +176,16 @@ it.each([5, 6])('renders the matching dependency graph alongside edition %i ink'
   expect(Boolean(newBranch)).toBe(version === 6);
 });
 
-it('allows native select keys and keeps the inline example when opening Notes', () => {
+it('allows native select keys and keeps the inline example when opening Annotate', () => {
   openLecture('/topics/advanced-topics/L60-qudit-algebra-mixed-dimension-registers');
   const summary = screen.getByText('Explore: Shift by two around a qudit');
   fireEvent.click(summary);
   const select = screen.getByRole('combobox', { name: 'Example' });
   fireEvent.change(select, { target: { value: '1' } });
   expect(fireEvent.keyDown(select, { key: 'n' })).toBe(true);
-  expect(screen.queryByRole('button', { name: /Hide Notes/ })).toBeNull();
   fireEvent.keyDown(document.body, { key: 'n' });
-  expect(screen.getByRole('button', { name: /Hide Notes/ })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Annotate' }));
+  expect(screen.getByRole('button', { name: 'Read' })).toBeTruthy();
   expect(summary.closest('details')?.open).toBe(true);
   expect((screen.getByRole('combobox', { name: 'Example' }) as HTMLSelectElement).value).toBe('1');
 });

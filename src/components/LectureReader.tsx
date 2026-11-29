@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Clock3, PanelRightClose, PenTool } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock3 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { CURRENT_LECTURE_EDITION } from '../../shared/ink';
@@ -6,10 +6,9 @@ import { ALL_LECTURES, getLectureEdition, LECTURE_MAP, LEGACY_LECTURE_MAP } from
 import { formatStudyTime } from '../lib/studyTime';
 import { parseInkData } from '../lib/ink';
 import { buildKnowledgeDAG, getKnowledgeDAG } from '../lib/knowledgeGraph';
-import type { Note } from '../lib/model';
 import { lectureRoute, makeNote } from '../lib/model';
 import { usePdfViewer } from '../lib/pdfViewerContext';
-import { toggleLecture } from '../lib/progress';
+import { FavoriteButton, LectureProgressButtons } from './ui/StudyControls';
 import { useWorkspace } from '../lib/workspace';
 import { lectureVisualPlacements, type LectureVisualSection } from '../lib/lectureVisualPlacements';
 import { retainedLectureCorrection } from '../lib/retainedLectureErrata';
@@ -17,7 +16,6 @@ import { DocumentInkOverlay } from './DocumentInkOverlay';
 import { MarkdownView } from './MarkdownView';
 import { LectureDagPanel } from './reader/LectureDagPanel';
 import { LectureMarginGutter } from './reader/LectureMarginGutter';
-import { LectureScratchpadPanel } from './reader/LectureScratchpadPanel';
 import { PrimaryLiteraturePanel } from './reader/PrimaryLiteraturePanel';
 import { SystemsArchitecturePanel } from './reader/SystemsArchitecturePanel';
 import { TheoreticalCitationsPanel } from './reader/TheoreticalCitationsPanel';
@@ -38,9 +36,10 @@ export function LectureReader() {
   return <LectureReaderContent key={lecture.id} />;
 }
 
-function ReadOnlyLectureSheet({ children }: React.ComponentProps<typeof DocumentInkOverlay>) {
+function ReadOnlyLectureSheet({ children, renderToolbar }: React.ComponentProps<typeof DocumentInkOverlay>) {
   return (
     <div className="reading-mode">
+      {renderToolbar?.(null)}
       <div className="reading-sheet-scroll-container">
         <div className="reading-sheet">{children}</div>
       </div>
@@ -55,9 +54,11 @@ function LectureReaderContent() {
   const { openPaper } = usePdfViewer();
 
   const currentLecture = (lectureId && LECTURE_MAP.get(lectureId)) || ALL_LECTURES[0];
-  const attachedNote = data.notes.find(
+  const attachedNotes = data.notes.filter(
     (n) => n.lectureId === currentLecture.id || n.documentId === currentLecture.id
   );
+  const attachedNote = attachedNotes[0];
+  const notebookNote = attachedNotes.find((note) => note.body.trim() || note.inkData);
   const inkVersion = attachedNote?.lectureInk
     ? parseInkData(attachedNote.lectureInk)?.visualization?.version || 1
     : undefined;
@@ -87,56 +88,6 @@ function LectureReaderContent() {
   );
   const dagNode = lecture ? dag.nodes.get(lecture.id) : null;
 
-  const [notesOpen, setNotesOpen] = useState(false);
-  const [notesWidth, setNotesWidth] = useState<number>(() => {
-    if (typeof window !== 'undefined') {
-      const saved =
-        localStorage.getItem('cortex_side_notes_width') ?? localStorage.getItem('ainotes_side_notes_width');
-      if (saved) {
-        const parsed = parseInt(saved, 10);
-        if (!isNaN(parsed) && parsed >= 320 && parsed <= 850) {
-          return parsed;
-        }
-      }
-    }
-    return 440;
-  });
-  const [isResizingNotes, setIsResizingNotes] = useState(false);
-  const resizeStartXRef = useRef<number>(0);
-  const resizeStartWidthRef = useRef<number>(440);
-
-  const handleResizeStart = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsResizingNotes(true);
-    resizeStartXRef.current = e.clientX;
-    resizeStartWidthRef.current = notesWidth;
-  };
-
-  useEffect(() => {
-    if (!isResizingNotes) return;
-
-    const handlePointerMove = (e: PointerEvent) => {
-      // Panel is anchored on right side of viewport: moving left increases width
-      const deltaX = resizeStartXRef.current - e.clientX;
-      const maxWidth = Math.min(850, window.innerWidth - 60);
-      const newWidth = Math.max(320, Math.min(maxWidth, resizeStartWidthRef.current + deltaX));
-      setNotesWidth(newWidth);
-    };
-
-    const handlePointerUp = () => {
-      setIsResizingNotes(false);
-      localStorage.setItem('cortex_side_notes_width', String(notesWidth));
-    };
-
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
-
-    return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-    };
-  }, [isResizingNotes, notesWidth]);
-
   const articleRef = useRef<HTMLElement>(null);
 
   // Find next and previous lectures in syllabus sequence
@@ -144,8 +95,6 @@ function LectureReaderContent() {
   const currentIndex = syllabus.findIndex((l) => l.id === lecture.id);
   const nextLecture = syllabus[currentIndex + 1];
   const prevLecture = syllabus[currentIndex - 1];
-
-  const isCompleted = data.completedLectures?.includes(lecture.id);
 
   // AUTOMATIC NOTE ASSOCIATION:
   // Automatically find or create the note associated with this lecture
@@ -167,54 +116,21 @@ function LectureReaderContent() {
     window.scrollTo(0, 0);
   }, [lecture.id, update]);
 
-  // Keyboard shortcut: toggle notes panel with 'N'
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      const target = e.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable || target.closest('input, textarea, select'))
-      )
-        return;
-      if (
-        (e.key === 'n' || e.key === 'N') &&
-        !e.defaultPrevented &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey &&
-        !document.querySelector('dialog[open]')
-      ) {
-        e.preventDefault();
-        setNotesOpen((prev) => !prev);
-      }
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
-  }, []);
-
-  const toggleCompleted = () => update((cur) => toggleLecture(cur, lecture.id));
-
-  const updateActiveNote = useCallback(
-    (patch: Partial<Note>) => {
+  const saveLectureInk = useCallback(
+    (lectureInk: string) => {
       update((cur) => {
+        const annotation = { lectureInk, updatedAt: new Date().toISOString() };
         const found = cur.notes.some((n) => n.id === activeNote.id);
         if (found) {
           return {
             ...cur,
-            notes: cur.notes.map((n) =>
-              n.id === activeNote.id ? { ...n, ...patch, updatedAt: new Date().toISOString() } : n
-            )
+            notes: cur.notes.map((n) => (n.id === activeNote.id ? { ...n, ...annotation } : n))
           };
         } else {
           // If note was virtual, insert it
-          const freshNote: Note = {
-            ...activeNote,
-            ...patch,
-            updatedAt: new Date().toISOString()
-          };
           return {
             ...cur,
-            notes: [freshNote, ...cur.notes]
+            notes: [{ ...activeNote, ...annotation }, ...cur.notes]
           };
         }
       });
@@ -222,67 +138,64 @@ function LectureReaderContent() {
     [activeNote, update]
   );
 
-  return (
-    <div className={`reading-layout ${notesOpen ? 'with-notes' : ''}`}>
-      <div className="reading-main">
-        {/* Navigation Toolbar */}
-        <div className="reader-toolbar">
-          <Link className="breadcrumb" to="/path">
-            <ArrowLeft size={14} /> Pack {lecture.packNumber} · Slot {lecture.packSlot}
-          </Link>
+  const renderToolbar = (annotationControls: React.ReactNode) => (
+    <>
+      <div className="reader-toolbar lecture-reader-toolbar">
+        <Link className="breadcrumb" to="/path">
+          <ArrowLeft size={14} /> Pack {lecture.packNumber} · Slot {lecture.packSlot}
+        </Link>
 
-          <div className="toolbar-actions">
-            <button
-              type="button"
-              className={`button small ${isCompleted ? 'soft' : 'secondary'}`}
-              onClick={toggleCompleted}
-            >
-              {isCompleted ? <CheckCircle2 size={16} /> : <Check size={16} />}
-              <span>{isCompleted ? 'Done' : 'Mark done'}</span>
-            </button>
+        <div className="toolbar-actions">
+          {notebookNote && (
+            <Link className="text-link lecture-notes-link" to={`/notes/${notebookNote.id}`}>
+              Open lecture notes
+            </Link>
+          )}
+          <LectureProgressButtons id={lecture.id} />
+          <FavoriteButton id={lecture.id} title={lecture.title} />
 
-            {/* Easy-to-toggle Note Taker button */}
-            <button
-              type="button"
-              className={`button small ${notesOpen ? 'soft' : 'primary'}`}
-              onClick={() => setNotesOpen(!notesOpen)}
-              title="Toggle Note Taker (Shortcut: N)"
-            >
-              {notesOpen ? <PanelRightClose size={16} /> : <PenTool size={16} />}
-              <span>{notesOpen ? 'Hide Notes' : 'Notes'}</span>
-              <kbd style={{ fontSize: '9px', opacity: 0.7, marginLeft: '4px' }}>N</kbd>
-            </button>
-          </div>
+          {annotationControls}
         </div>
+      </div>
 
-        {hasPriorEdition && (
-          <div className="reader-toolbar">
-            <span>{readingCorrected ? 'Corrected edition' : 'Saved annotation edition ' + inkVersion}</span>
-            <button
-              type="button"
-              className="button secondary small"
-              onClick={() => setShowCurrent(!showCurrent)}
-            >
-              {readingCorrected ? 'Return to saved annotations' : 'Read the corrected edition'}
-            </button>
-          </div>
-        )}
-        {historicalCorrection && (
-          <details>
-            <summary>Correction for this saved edition</summary>
-            <p>{historicalCorrection}</p>
-          </details>
-        )}
+      {hasPriorEdition && (
+        <div className="reader-toolbar">
+          <span>{readingCorrected ? 'Corrected edition' : 'Saved annotation edition ' + inkVersion}</span>
+          <button
+            type="button"
+            className="button secondary small"
+            onClick={() => setShowCurrent(!showCurrent)}
+          >
+            {readingCorrected ? 'Return to saved annotations' : 'Read the corrected edition'}
+          </button>
+        </div>
+      )}
+      {historicalCorrection && (
+        <details>
+          <summary>Correction for this saved edition</summary>
+          <p>{historicalCorrection}</p>
+        </details>
+      )}
+      {!legacyLayout && /\bscratchpad\b/i.test(lecture.content.exercise) && (
+        <p className="reader-exercise-hint">
+          {readingCorrected
+            ? 'Return to your saved annotations to work through the exercise on the page.'
+            : 'Use Annotate to work through the exercise on the page.'}
+        </p>
+      )}
+    </>
+  );
 
+  return (
+    <div className="reading-layout">
+      <div className="reading-main">
         <LectureSheet
           key={lecture.id + '-' + version}
           initialData={activeNote.lectureInk}
           legacyLayout={legacyLayout}
           contentVersion={version}
-          onChange={(lectureInk) => updateActiveNote({ lectureInk })}
-          onToggleSideNotes={() => setNotesOpen(!notesOpen)}
-          sideNotesOpen={notesOpen}
-          sideNotesWidth={notesWidth}
+          onChange={saveLectureInk}
+          renderToolbar={renderToolbar}
         >
           {/* Column 1: Main Lecture Text & Derivations (640px invariant width) */}
           <article className="article sheet-content-column" ref={articleRef} style={{ position: 'relative' }}>
@@ -461,7 +374,7 @@ function LectureReaderContent() {
               </h2>
               {legacyLayout && (
                 <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '12px' }}>
-                  Work out this exercise right in the stylus scratchpad on the right:
+                  Use Annotate to work through this exercise on the page.
                 </p>
               )}
               <MarkdownView source={lecture.content.exercise} />
@@ -491,14 +404,7 @@ function LectureReaderContent() {
                 <span />
               )}
 
-              <button
-                type="button"
-                className={`button ${isCompleted ? 'soft' : 'primary'}`}
-                onClick={toggleCompleted}
-              >
-                {isCompleted ? <CheckCircle2 size={17} /> : <Check size={17} />}
-                {isCompleted ? 'Done' : 'Mark done'}
-              </button>
+              <LectureProgressButtons id={lecture.id} completionOnly />
 
               {nextLecture ? (
                 <button
@@ -522,18 +428,6 @@ function LectureReaderContent() {
           <LectureMarginGutter legacyLayout={legacyLayout} />
         </LectureSheet>
       </div>
-
-      {/* EASY-TO-TOGGLE STYLUS & PEN NOTE TAKER */}
-      <LectureScratchpadPanel
-        key={lecture.id}
-        notesOpen={notesOpen}
-        onClose={() => setNotesOpen(false)}
-        notesWidth={notesWidth}
-        isResizingNotes={isResizingNotes}
-        onResizeStart={handleResizeStart}
-        activeNote={activeNote}
-        onUpdateActiveNote={updateActiveNote}
-      />
     </div>
   );
 }

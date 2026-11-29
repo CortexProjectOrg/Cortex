@@ -21,6 +21,14 @@ import { InkCanvas } from './InkCanvas';
 import { MarkdownView } from './MarkdownView';
 import { SaveStatus } from './ui/SaveStatus';
 
+function getNoteLecture(note: Note) {
+  return LECTURE_MAP.get(note.lectureId ?? note.documentId ?? '');
+}
+
+function isLectureNote(note: Note) {
+  return Boolean(note.lectureId || getNoteLecture(note));
+}
+
 export function NotebookView() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -31,17 +39,18 @@ export function NotebookView() {
   const [previewMarkdown, setPreviewMarkdown] = useState(false);
 
   const notes = [...data.notes].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  const lectureNotesCount = notes.filter(isLectureNote).length;
 
   const filtered = notes.filter((n) => {
     const matchesQuery = `${n.title} ${n.body}`.toLowerCase().includes(query.toLowerCase());
     if (!matchesQuery) return false;
-    if (filterMode === 'lectures') return Boolean(n.lectureId);
-    if (filterMode === 'scratchpad') return !n.lectureId;
+    if (filterMode === 'lectures') return isLectureNote(n);
+    if (filterMode === 'scratchpad') return !isLectureNote(n);
     return true;
   });
 
   const selectedNote = notes.find((n) => n.id === id) || (!id ? filtered[0] : undefined);
-  const selectedLecture = selectedNote?.lectureId ? LECTURE_MAP.get(selectedNote.lectureId) : null;
+  const selectedLecture = selectedNote && getNoteLecture(selectedNote);
 
   const createNewNote = () => {
     const note = makeNote('Untitled note');
@@ -101,8 +110,8 @@ export function NotebookView() {
         <div className="filter-tabs">
           {[
             ['all', `All Notes (${notes.length})`],
-            ['lectures', `Lecture Notes (${notes.filter((n) => n.lectureId).length})`],
-            ['scratchpad', `General Notes (${notes.filter((n) => !n.lectureId).length})`]
+            ['lectures', `Lecture Notes (${lectureNotesCount})`],
+            ['scratchpad', `General Notes (${notes.length - lectureNotesCount})`]
           ].map(([val, label]) => (
             <button
               key={val}
@@ -134,7 +143,7 @@ export function NotebookView() {
               <p className="subtle">{notes.length ? 'No notes match these filters.' : 'No notes yet.'}</p>
             )}
             {filtered.map((note) => {
-              const lec = note.lectureId ? LECTURE_MAP.get(note.lectureId) : null;
+              const lec = getNoteLecture(note);
               const isSelected = selectedNote?.id === note.id;
 
               return (

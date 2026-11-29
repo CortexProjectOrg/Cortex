@@ -1,4 +1,4 @@
-import type { Snapshot, Workspace } from '../../shared/workspace';
+import type { GuestClaim, Snapshot, Workspace } from '../../shared/workspace';
 import {
   emptyWorkspace,
   equal,
@@ -12,7 +12,7 @@ export type SyncState = 'local' | 'pending' | 'syncing' | 'synced' | 'error';
 export type LocalEnvelope = { format: 1; data: Workspace; base: Workspace | null; revision: number };
 export interface WorkspaceRepository {
   read(key: string): Promise<unknown>;
-  write(key: string, value: LocalEnvelope): Promise<void>;
+  write(key: string, value: LocalEnvelope, previous?: Workspace): Promise<void>;
   quarantine(key: string, value: unknown): Promise<void>;
 }
 export type SessionState = {
@@ -50,7 +50,11 @@ export class WorkspaceSession {
     readonly key: string,
     private repository: WorkspaceRepository,
     private request: typeof fetch = fetch,
-    private unauthorized: () => void = () => {}
+    private unauthorized: () => void = () => {},
+    private transfers?: {
+      next(key: string): Promise<GuestClaim | undefined>;
+      acknowledge(key: string, claim: GuestClaim): Promise<void>;
+    }
   ) {}
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -118,7 +122,7 @@ export class WorkspaceSession {
       ])
     ];
     this.publish({ data: { ...next, deletedNotes }, syncState: this.token ? 'pending' : 'local' });
-    this.persist();
+    this.persist(before);
     this.schedule();
   }
   /** An explicit backup recovery is the only way to replace a quarantined local cache. */
@@ -131,7 +135,7 @@ export class WorkspaceSession {
     this.persist();
     this.schedule();
   }
-  private persist() {
+  private persist(previous?: Workspace) {
     if (!this.writable || !this.alive) return;
     const value: LocalEnvelope = {
       format: 1,
@@ -140,7 +144,7 @@ export class WorkspaceSession {
       revision: this.revision
     };
     this.publish({ saving: true });
-    const write = this.repository.write(this.key, value);
+    const write = this.repository.write(this.key, value, previous);
     this.queue = write;
     void write.then(
       () => {
@@ -170,23 +174,26 @@ export class WorkspaceSession {
     const signal = this.abort.signal,
       token = this.token;
     const active = () => this.alive && !signal.aborted;
-    const readResponse = async (response: globalThis.Response): Promise<Snapshot> => {
+    const readResponse = async (
+      response: globalThis.Response
+    ): Promise<Snapshot & { ack?: { source: string; last: number } }> => {
       if (response.status === 401) {
         if (active()) this.unauthorized();
         throw new Error('Please sign in again.');
       }
+      if (response.status === 413) throw new Error('Make space in the workspace to sync guest study.');
       if (!response.ok && response.status !== 409)
         throw new Error('Cloud save unavailable. Changes remain on this device.');
       const body = await response.json();
       if (!Number.isSafeInteger(body.revision) || body.revision < 0)
         throw new Error('Invalid sync response.');
-      return { workspace: parseWorkspace(body.workspace), revision: body.revision };
+      return { workspace: parseWorkspace(body.workspace), revision: body.revision, ack: body.ack };
     };
     const run = async () => {
       this.publish({ syncState: 'syncing' });
       try {
         const remote = await readResponse(
-          await this.request('/api/sync', {
+          await this.request('/api/sync?protocol=2', {
             headers: { Authorization: `Bearer ${token}` },
             signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)])
           })
@@ -202,20 +209,30 @@ export class WorkspaceSession {
         this.publish({ data: merged });
         this.persist();
         for (let attempt = 0; attempt < 4; attempt++) {
-          if (equal(this.state.data, this.base)) {
+          // Commit ordinary edits first so an oversized guest claim cannot block account saves.
+          const dirty = !equal(this.state.data, this.base);
+          const claim = dirty ? undefined : await this.transfers?.next(this.key);
+          if (!active()) return false;
+          if (!claim && !dirty && equal(this.state.data, this.base)) {
             this.publish({ syncState: 'synced' });
             return true;
           }
           const sent = parseWorkspace(this.state.data),
             base = this.base!;
-          const response = await this.request('/api/sync', {
+          const response = await this.request('/api/sync?protocol=2', {
             method: 'POST',
             signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
             headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ protocol: 1, revision: this.revision, workspace: sent })
+            body: JSON.stringify({ protocol: 2, revision: this.revision, workspace: sent, claim })
           });
           const canonical = await readResponse(response);
           if (!active()) return false;
+          if (claim && response.ok) {
+            if (canonical.ack?.source !== claim.source || canonical.ack.last !== claim.last)
+              throw new Error('Guest study is still pending.');
+            await this.transfers!.acknowledge(this.key, claim);
+            if (!active()) return false;
+          }
           const data = rebaseWorkspace(
             response.status === 409 ? base : sent,
             this.state.data,
@@ -226,15 +243,19 @@ export class WorkspaceSession {
           this.publish({ data });
           this.persist();
         }
-        if (equal(this.state.data, this.base)) {
+        if (equal(this.state.data, this.base) && !(await this.transfers?.next(this.key))) {
           this.publish({ syncState: 'synced' });
           return true;
         }
         this.publish({ syncState: 'pending' });
         this.schedule();
         return false;
-      } catch {
-        if (active()) this.publish({ syncState: 'error' });
+      } catch (error) {
+        if (active())
+          this.publish({
+            syncState: 'error',
+            error: error instanceof Error ? error.message : 'Cloud save unavailable.'
+          });
         return false;
       }
     };

@@ -19,6 +19,9 @@
   --line: #e2e4da;
   --accent: #3a5d49;
   --soft: #e9eee3;
+  --cortex-canopy: #1b3025;
+  --cortex-branch: #d1e2c9;
+  --cortex-amber: #dfa84c;
   --serif: Georgia, 'Times New Roman', serif;
   --reading-scale: 1;
 }
@@ -928,6 +931,35 @@ h3 {
   border-bottom: 1px solid var(--line);
   gap: 15px;
   background: var(--bg);
+}
+.lecture-reader-toolbar {
+  min-height: 72px;
+  height: auto;
+  padding-block: 10px;
+}
+.lecture-notes-link {
+  padding: 8px;
+  white-space: nowrap;
+}
+.annotate-button {
+  background: var(--cortex-canopy);
+  border-color: #5e8d69;
+  border-radius: 10px;
+  color: var(--cortex-branch);
+}
+.annotate-button svg {
+  color: var(--cortex-amber);
+}
+.annotate-button:hover {
+  background: #294b3a;
+}
+.annotate-button[aria-pressed='true'] {
+  border-color: var(--cortex-amber);
+}
+.reader-exercise-hint {
+  padding: 12px clamp(16px, 4vw, 45px);
+  color: var(--muted);
+  font-size: 13px;
 }
 .breadcrumb {
   font-size: 11px;
@@ -1866,16 +1898,6 @@ h3 {
     box-shadow: -6px 0 30px #0004;
     background: var(--surface);
   }
-  .notes-scrim {
-    position: fixed;
-    inset: 0;
-    display: block;
-    background: #101a12a6;
-    z-index: 190;
-  }
-  .notes-resize-handle {
-    display: none;
-  }
 }
 @media (max-width: 600px) {
   .topbar {
@@ -1998,40 +2020,6 @@ h3 {
   .sidebar-collapsed .app-main {
     margin-left: 0 !important;
   }
-}
-
-/* Resizable Side Notes Handle */
-.notes-resize-handle {
-  position: absolute;
-  top: 0;
-  left: -5px;
-  width: 10px;
-  height: 100%;
-  cursor: col-resize;
-  z-index: 30;
-  user-select: none;
-  touch-action: none;
-}
-.notes-resize-handle:hover,
-.notes-resize-handle.is-resizing {
-  background: rgba(58, 93, 73, 0.2);
-}
-.notes-resize-handle::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 4px;
-  width: 2px;
-  height: 38px;
-  transform: translateY(-50%);
-  background: var(--muted);
-  opacity: 0.45;
-  border-radius: 2px;
-}
-.notes-resize-handle:hover::after,
-.notes-resize-handle.is-resizing::after {
-  opacity: 1;
-  background: var(--accent);
 }
 
 /* Lower Right Floating Navigation in Frozen Canvas Mode */

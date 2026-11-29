@@ -14,5 +14,5 @@ it('reopening a lecture keeps the list and progress record consistent', () => {
   expect(done.lectureProgress[id].status).toBe('completed');
   const reopened = toggleLecture(done, id);
   expect(reopened.completedLectures).not.toContain(id);
-  expect(reopened.lectureProgress[id].status).toBe('in-progress');
+  expect(reopened.lectureProgress[id].status).toBe('available');
 });

@@ -8,10 +8,10 @@ export function serializeRepository(storage: WorkspaceRepository): WorkspaceRepo
       await pending.get(key);
       return storage.read(key);
     },
-    write(key, value) {
+    write(key, value, previous) {
       const write = (pending.get(key) ?? Promise.resolve())
         .catch(() => {})
-        .then(() => storage.write(key, value));
+        .then(() => storage.write(key, value, previous));
       pending.set(key, write);
       void write
         .finally(() => {

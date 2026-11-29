@@ -1,7 +1,8 @@
 import { ArrowRight, Check, Layers, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ALL_LECTURES, LECTURE_MAP, TOPICS } from '../lib/curriculumCatalog';
+import { StudyRow } from './ui/StudyRow';
 import { lectureRoute } from '../lib/model';
 import { discoverTopics, getTopicSubfield, SUBFIELDS } from '../lib/topicDiscovery';
 import { useWorkspace } from '../lib/workspace';
@@ -165,16 +166,19 @@ export function TopicBrowser() {
                           const lecture = LECTURE_MAP.get(id)!;
                           const done = data.completedLectures.includes(id);
                           return (
-                            <Link key={id} to={lectureRoute(topic.id, id)}>
-                              {done ? (
-                                <Check size={16} aria-label="Completed" />
-                              ) : (
-                                <span className="lecture-number">{lecture.lectureNumber}</span>
-                              )}
-                              <strong>{lecture.title}</strong>
-                              <span className="subtle">~{lecture.durationMinutes} min</span>
-                              <ArrowRight size={14} aria-hidden="true" />
-                            </Link>
+                            <StudyRow
+                              key={id}
+                              to={lectureRoute(topic.id, id)}
+                              title={lecture.title}
+                              detail={'~' + lecture.durationMinutes + ' min'}
+                              leading={
+                                done ? (
+                                  <Check size={16} aria-label="Completed" />
+                                ) : (
+                                  <span className="lecture-number">{lecture.lectureNumber}</span>
+                                )
+                              }
+                            />
                           );
                         })}
                     </div>

@@ -1,9 +1,10 @@
 import { formatStudyTime } from '../lib/studyTime';
-import { ArrowRight } from 'lucide-react';
+import { StudyRow } from './ui/StudyRow';
 import { Link } from 'react-router-dom';
 import { ALL_LECTURES, FOUR_HOUR_MASTERY_PATH, LECTURE_MAP } from '../lib/curriculumCatalog';
 import { lectureRoute } from '../lib/model';
 import { useWorkspace } from '../lib/workspace';
+import { FavoriteButton } from './ui/StudyControls';
 export function StudyPathView() {
   const { data, update } = useWorkspace();
   return (
@@ -21,7 +22,10 @@ export function StudyPathView() {
           return (
             <section key={pack.packNumber} className={`pack-card ${current ? 'current' : ''}`}>
               <div className="section-title">
-                <h2>{pack.title}</h2>
+                <h2>
+                  <Link to={'/connections/track/' + pack.id}>{pack.title}</Link>
+                </h2>
+                <FavoriteButton kind="track" id={pack.id} title={pack.title} />
                 <span className="subtle">
                   {count}/{pack.lectureIds.length} done
                 </span>
@@ -30,11 +34,12 @@ export function StudyPathView() {
                 {pack.lectureIds.map((id) => {
                   const lecture = LECTURE_MAP.get(id)!;
                   return (
-                    <Link key={id} className="lecture-list-item" to={lectureRoute(lecture.topicId, id)}>
-                      <span className="lecture-number">{lecture.lectureNumber}</span>
-                      <strong>{lecture.title}</strong>
-                      <ArrowRight size={15} />
-                    </Link>
+                    <StudyRow
+                      key={id}
+                      title={lecture.title}
+                      to={lectureRoute(lecture.topicId, id)}
+                      leading={<span className="lecture-number">{lecture.lectureNumber}</span>}
+                    />
                   );
                 })}
               </div>

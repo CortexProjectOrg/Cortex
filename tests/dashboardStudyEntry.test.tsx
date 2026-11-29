@@ -32,12 +32,10 @@ it.each([false, true])(
         </PaperStudySessionProvider>
       </MemoryRouter>
     );
-    expect(screen.getByRole('link', { name: 'Explore the Knowledge Map' }).getAttribute('href')).toBe(
-      '/tree'
-    );
+    expect(screen.getByRole('link', { name: 'Graph' }).getAttribute('href')).toBe('/graph');
     expect(
       screen.getByRole('link', { name: active ? 'Resume paper' : 'Study a paper' }).getAttribute('href')
-    ).toBe('/tree?study=paper');
+    ).toBe(active ? '/papers/result' : '/papers');
     expect(screen.getByRole('link', { name: 'Continue' }).getAttribute('href')).toBe(
       lectureRoute(next.topicId, next.id)
     );

@@ -1,3 +1,4 @@
+import { claimGuestStudy } from './guestStudyTransfer';
 import type { ReactNode } from 'react';
 import { cleanClientId } from '../../shared/googleConfig';
 import { loadGoogleIdentity, type GoogleIdentity } from './googleIdentity';
@@ -16,6 +17,8 @@ interface AuthContextType {
   isLoading: boolean;
   signInState: 'loading' | 'ready' | 'error';
   retrySignIn: () => void;
+  keepGuestLocal: boolean;
+  setKeepGuestLocal: (keep: boolean) => void;
   logout: () => void;
   invalidateSession: () => void;
   renderGoogleButton: (element: HTMLElement) => void;
@@ -33,6 +36,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const retrySignIn = useCallback(() => setRetry((value) => value + 1), []);
   const [isLoading, setIsLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [keepGuestLocal, setKeepGuestLocal] = useState(false);
+  const keepLocalRef = useRef(false);
+  const signedIn = useRef(false);
   const generation = useRef(0);
   const cancelPending = useCallback(() => {
     generation.current++;
@@ -41,7 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(null);
     setAuthError('Sign in again to sync. Your notes are still on this device.');
   }, []);
-  const acceptCredential = useCallback(async (jwt: string, cachedUser?: UserProfile) => {
+  const acceptCredential = useCallback(async (jwt: string, cachedUser?: UserProfile, restoring = false) => {
     const attempt = ++generation.current;
     setIsLoading(true);
     try {
@@ -53,6 +59,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!res.ok) throw new Error('Sign-in could not be verified.');
       const result = await res.json();
       if (!result.user?.uid || attempt !== generation.current) return;
+      if (!restoring && !signedIn.current && !keepLocalRef.current) {
+        try {
+          await claimGuestStudy(result.user.uid);
+        } catch {
+          throw new Error(
+            'Guest study could not be saved. Retry sign-in or choose to keep guest study on this device.'
+          );
+        }
+      }
+      if (attempt !== generation.current) return;
+      signedIn.current = true;
       setUser(result.user);
       setToken(jwt);
       setAuthError(null);
@@ -61,12 +78,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch {
         /* Session remains in memory. */
       }
-    } catch {
+    } catch (error) {
       if (attempt !== generation.current) return;
       // Previously verified profile selects only a local cache. A token is never enabled offline.
-      if (cachedUser) setUser(cachedUser);
+      if (cachedUser) {
+        signedIn.current = true;
+        setUser(cachedUser);
+      }
       setToken(null);
-      setAuthError('Sign in again to sync. Your notes are still on this device.');
+      setAuthError(
+        error instanceof Error && error.message.startsWith('Guest study')
+          ? error.message
+          : 'Sign in again to sync. Your notes are still on this device.'
+      );
     } finally {
       if (attempt === generation.current) setIsLoading(false);
     }
@@ -135,7 +159,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             ['uid', 'email', 'name', 'picture'].every((key) => typeof saved.user[key] === 'string') &&
             saved.user.uid
             ? saved.user
-            : undefined
+            : undefined,
+          true
         );
       else setIsLoading(false);
     } catch {
@@ -175,6 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       /* No persisted session. */
     }
     setToken(null);
+    signedIn.current = false;
     setUser(null);
     setAuthError(null);
     setIsLoading(false);
@@ -190,6 +216,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         invalidateSession,
         signInState,
         retrySignIn,
+        keepGuestLocal,
+        setKeepGuestLocal: (keep) => {
+          keepLocalRef.current = keep;
+          setKeepGuestLocal(keep);
+        },
         renderGoogleButton,
         authWarning: setupError || authError
       }}
