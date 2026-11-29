@@ -29,6 +29,11 @@ describe('Curriculum structure and rendering inputs', () => {
         `Lecture ${lec.id} workedExample too short`
       ).toBeGreaterThan(50);
       expect(lec.content.exercise.trim().length, `Lecture ${lec.id} exercise too short`).toBeGreaterThan(30);
+      expect(
+        lec.content.reflectionPrompts.length,
+        `Lecture ${lec.id} missing reflection prompts`
+      ).toBeGreaterThanOrEqual(2);
+      expect(lec.content.exercise).not.toMatch(/scratchpad!/i);
 
       // Verify mathematical citations
       expect(
@@ -120,6 +125,7 @@ describe('Curriculum structure and rendering inputs', () => {
       Object.entries(doc.links).forEach(([_rawHref, target]) => {
         expect(target).toBeDefined();
         expect(target.kind).toBeDefined();
+        expect(target.kind).not.toBe('unavailable');
         if (target.kind === 'document') {
           expect(target.href).toMatch(/^\/read\//);
         }

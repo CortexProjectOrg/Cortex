@@ -14,6 +14,7 @@ export const PROBABILITY_AND_ESTIMATION = studyPack(
   {
     id: 'probability-estimation',
     title: 'Probability and estimation',
+    subtitle: 'Bayes Rule, Monte Carlo Variance, Concentration Bounds, and MCMC Mixing',
     description: 'Conditioning, Monte Carlo estimates, concentration bounds, and Markov-chain mixing.',
     color: 'ochre',
     symbol: 'E',

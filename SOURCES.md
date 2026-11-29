@@ -1,6 +1,6 @@
 # Sources and reading guide
 
-[Index](README.md) · [Plan](PLAN.md) · [Personal path](PERSONAL_PATH.md)
+[Study home](PROGRESS.md) · [Study plan](PLAN.md) · [Personal path](PERSONAL_PATH.md) · [Setup](SETUP.md)
 
 Primary teaching materials, official documentation, and original research. Links checked on 15 November 2026. This is a reference shelf. Usually select 15–25 minutes of reading within a theory block and spend the rest working an example. Optional research reading is not extra homework.
 

@@ -1,7 +1,7 @@
 /**
  * Knowledge DAG & Dependency Graph for Cortex Monothematic Lectures
  *
- * Implements a strict Directed Acyclic Graph (DAG) for all 60 foundational lectures.
+ * Implements a strict Directed Acyclic Graph (DAG) for all 108 curriculum lectures.
  * Every lecture has explicit hard dependencies (prerequisites) guaranteed to be cycle-free
  * via Kahn's algorithm. Terminal apex concepts build strictly upon upstream foundational nodes.
  *
@@ -65,7 +65,7 @@ export interface NodeReadiness {
 
 /**
  * Mathematically grounded hard prerequisites and cross-disciplinary soft links
- * for all 60 monothematic lectures.
+ * for all 108 monothematic lectures.
  *
  * Hard prerequisites: strictly necessary theoretical foundations.
  * Soft links: cross-pollinated insights between distinct fields.
@@ -296,34 +296,22 @@ export function buildKnowledgeDAG(
     });
   }
 
-  // Build stratified layers
+  // Build stratified layers with titles derived from actual nodes in each rank
   const maxRank = Math.max(0, ...Array.from(nodeMap.values()).map((n) => n.topologicalRank));
   const layers: Array<{ rank: number; title: string; nodes: GraphNode[] }> = [];
 
-  const tierTitles: Record<number, string> = {
-    0: 'Foundational Bedrock',
-    1: 'Algebraic Structures',
-    2: 'Linear & Symplectic Forms',
-    3: 'Symplectic Groups & Quantum States',
-    4: 'Entanglement & Single-Qubit Pauli',
-    5: 'N-Qubit Pauli & Binary Representation',
-    6: 'Clifford Group Normalizers',
-    7: 'Stabilizer Formalism & Tableaux',
-    8: 'Measurement & Polynomial Simulation',
-    9: 'Compiler Routes & Normal Forms',
-    10: 'Many-Body Models & Lattice Hamiltonians',
-    11: 'Hamiltonian Symmetries & Graph Automorphisms',
-    12: 'Symmetry Sector Diagonalization',
-    13: 'Krylov Subspaces & Power Iteration',
-    14: 'Matrix-Free Lanczos Solvers',
-    15: 'Measurement Budgets & Variances',
-    16: 'Commutation Graphs & Maximal Cliques',
-    17: 'Simultaneous Measurement Rotations',
-    18: 'Bayesian Shot Allocation & MCMC',
-    19: 'Majorana Modes & Error Mitigation',
-    20: 'Fermionic Matchgate Polynomial Simulation',
-    21: 'QEC Codes & CUDA Kernels',
-    22: 'Apex Frontiers: Multi-GPU Lanczos & Qudits'
+  const summarizeTierTitle = (rank: number, nodesInRank: GraphNode[]): string => {
+    if (rank === 0) return 'Foundational Bedrock';
+    const counts = new Map<string, number>();
+    for (const node of nodesInRank) {
+      counts.set(node.topicTitle, (counts.get(node.topicTitle) ?? 0) + 1);
+    }
+    const orderedTopics = Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .map(([title]) => title);
+    if (orderedTopics.length === 1) return orderedTopics[0];
+    if (orderedTopics.length === 2) return `${orderedTopics[0]} / ${orderedTopics[1]}`;
+    return `${orderedTopics[0]} / ${orderedTopics[1]} / ${orderedTopics[2]}`;
   };
 
   for (let r = 0; r <= maxRank; r++) {
@@ -334,7 +322,7 @@ export function buildKnowledgeDAG(
     if (nodesInRank.length > 0) {
       layers.push({
         rank: r,
-        title: tierTitles[r] || `Tier ${r}`,
+        title: summarizeTierTitle(r, nodesInRank),
         nodes: nodesInRank
       });
     }

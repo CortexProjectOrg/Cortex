@@ -38,14 +38,30 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
     if (!query.trim()) return [];
     return ALL_LECTURES.map((lecture) => {
       const topic = TOPICS.find((item) => item.id === lecture.topicId)!;
-      const metadata = [lecture.title, lecture.question, lecture.subtitle, ...topicSearchTerms(topic)];
+      const field = getTopicSubfield(topic.id);
+      const metadata = [
+        lecture.question,
+        lecture.subtitle,
+        topic.title,
+        topic.subtitle,
+        topic.description,
+        ...topicSearchTerms(topic)
+      ];
       const score = matchesStudyQuery(query, lecture.title)
-        ? 3
-        : matchesStudyQuery(query, ...metadata)
-          ? 2
-          : matchesStudyQuery(query, ...metadata, lecture.content.theory)
-            ? 1
-            : 0;
+        ? 4
+        : matchesStudyQuery(
+              query,
+              lecture.question,
+              lecture.subtitle,
+              topic.title,
+              ...topicSearchTerms(topic)
+            )
+          ? 3
+          : matchesStudyQuery(query, ...metadata, field.title, field.keywords)
+            ? 2
+            : matchesStudyQuery(query, ...metadata, field.title, field.keywords, lecture.content.theory)
+              ? 1
+              : 0;
       return { lecture, score };
     })
       .filter((match) => match.score > 0)

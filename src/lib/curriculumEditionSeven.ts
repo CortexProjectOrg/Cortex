@@ -2,6 +2,7 @@ import type { Lecture, SoftLink } from './curriculum';
 import { PAULI_CORRECTIONS } from './curriculumPauliCorrections';
 import { SIMULATION_CORRECTIONS } from './curriculumSimulationCorrections';
 import { STUDY_CORRECTIONS } from './curriculumStudyCorrections';
+import { estimateStudyMinutes } from './studyTime';
 
 type TextSection = Exclude<keyof Lecture['content'], 'reflectionPrompts'>;
 export type LectureCorrection = {
@@ -10,7 +11,36 @@ export type LectureCorrection = {
   replacements?: Partial<Record<TextSection, [string, string][]>>;
   formulas?: Lecture['theoreticalCitations'];
   prerequisites?: string[];
+  reflectionPrompts?: string[];
+  paperReferences?: Lecture['paperReferences'];
   referenceSections?: string;
+};
+
+const updatedPrerequisites: Partial<Record<number, string[]>> = {
+  48: ['L46-lanczos-three-term-recurrence', 'L86-conditioning-linear-solves'],
+  49: [
+    'L10-one-qubit-states-measurement',
+    'L20-pauli-sums-observables-hamiltonians',
+    'L91-concentration-sample-complexity'
+  ],
+  53: ['L52-bayesian-adaptive-allocation', 'L92-markov-chains-mixing-mcmc'],
+  54: [
+    'L13-density-matrices-mixed-states',
+    'L49-quantum-observable-estimation-budget',
+    'L76-dispersive-readout'
+  ],
+  58: ['L47-matrix-free-hamiltonian-products', 'L48-convergence-precision-architecture'],
+  65: [
+    'L09-complex-inner-products-hilbert',
+    'L12-multi-qubit-systems-entanglement',
+    'L87-least-squares-qr-svd'
+  ],
+  82: ['L26-clifford-uniform-sampling', 'L81-relaxation-ramsey-echo'],
+  96: [
+    'L08-eigenvalues-without-diagonalization',
+    'L93-hamiltonian-time-evolution',
+    'L94-spin-measurement-rotations'
+  ]
 };
 
 const overviews: Partial<Record<number, string>> = {
@@ -220,9 +250,20 @@ export function reviseLecture(lecture: Lecture): Lecture {
   const n = lecture.lectureNumber;
   const revision = STUDY_CORRECTIONS[n] ?? PAULI_CORRECTIONS[n] ?? SIMULATION_CORRECTIONS[n];
   const softLinks = revisedLinks[n] ?? lecture.softLinks;
-  if (!revision && softLinks === lecture.softLinks) return lecture;
+  const nextPrereqs = updatedPrerequisites[n] ?? revision?.prerequisites;
+  const hasUpdates =
+    Boolean(revision) ||
+    softLinks !== lecture.softLinks ||
+    Boolean(nextPrereqs) ||
+    Boolean(overviews[n]) ||
+    Boolean(updatedFormulas[n]);
+  if (!hasUpdates) return lecture;
 
-  const content = { ...lecture.content, ...revision?.content };
+  const content = {
+    ...lecture.content,
+    ...revision?.content,
+    ...(revision?.reflectionPrompts ? { reflectionPrompts: revision.reflectionPrompts } : {})
+  };
   content.motivation = overviews[n] ?? content.motivation;
   for (const section of Object.keys(revision?.replacements ?? {}) as TextSection[]) {
     for (const [before, after] of revision?.replacements?.[section] ?? []) {
@@ -235,7 +276,8 @@ export function reviseLecture(lecture: Lecture): Lecture {
   for (const section of Object.keys(revision?.additions ?? {}) as TextSection[]) {
     content[section] += '\n\n' + revision?.additions?.[section];
   }
-  const paperReferences = lecture.paperReferences.map((paper, i) => {
+  const basePapers = revision?.paperReferences ?? lecture.paperReferences;
+  const paperReferences = basePapers.map((paper, i) => {
     if (n >= 10 && n <= 13 && paper.sourceUrl === 'https://www.preskill.caltech.edu/ph219/chap2_15.pdf') {
       return {
         ...paper,
@@ -253,14 +295,25 @@ export function reviseLecture(lecture: Lecture): Lecture {
         ? { ...cite, doiOrUrl: 'https://www.preskill.caltech.edu/ph219/chap3_15.pdf' }
         : cite
   );
+  const prerequisites = nextPrereqs ?? lecture.prerequisites;
+  const recalculatedMinutes = estimateStudyMinutes(
+    Object.values(content).flat().join(' '),
+    content.reflectionPrompts.length,
+    Math.min(3, 1 + Math.floor(prerequisites.length / 2)),
+    15
+  );
   return {
     ...lecture,
     content,
+    durationMinutes:
+      revision || overviews[n] || updatedFormulas[n] || nextPrereqs
+        ? Math.max(lecture.durationMinutes, recalculatedMinutes)
+        : lecture.durationMinutes,
     paperReferences,
     theoreticalCitations,
     implementationChoices:
       revision?.content?.codeWalkthrough === undefined ? lecture.implementationChoices : [],
     softLinks,
-    prerequisites: revision?.prerequisites ?? lecture.prerequisites
+    prerequisites
   };
 }

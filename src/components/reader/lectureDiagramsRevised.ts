@@ -45,19 +45,37 @@ export const REVISED_LECTURE_DIAGRAMS: Partial<Record<string, DiagramSpec>> = {
       ['Minimum energy', '−4']
     )
   ),
-  'L52-bayesian-adaptive-allocation': diagram(
-    'Compare allocations for two cliques',
+  'L46-lanczos-three-term-recurrence': diagram(
+    'Follow the first two Lanczos steps',
     view(
-      'Equal allocation',
-      'The fixed-design variance adds the two weighted per-shot variances divided by their respective shot counts.',
-      ['Shots', 'A: 500', 'B: 500'],
-      ['Variance', '0.0020398']
+      'Step 1',
+      'For A = diag(1, 3), start with q₁ = (1, 1)/√2. Subtract the component along q₁, then normalize the residual.',
+      ['Current vector', 'q₁ = (1, 1)/√2'],
+      ['Coefficients', 'α₁ = 2', 'β₁ = 1'],
+      ['Next direction', 'q₂ = (−1, 1)/√2']
     ),
     view(
-      'Pilot-constrained allocation',
-      'The remaining 500 shots go mostly to B, reducing the fixed-design variance by about 26%.',
-      ['Shots', 'A: 310', 'B: 690'],
-      ['Variance', '0.0015135']
+      'Step 2',
+      'Subtract the parts along q₁ and q₂. A zero residual means the two-vector space is invariant and T₂ reproduces eigenvalues 1 and 3.',
+      ['Current vector', 'q₂ = (−1, 1)/√2'],
+      ['Coefficients', 'α₂ = 2', 'β₂ = 0'],
+      ['Projected matrix rows', '[2, 1]', '[1, 2]']
+    )
+  ),
+  'L52-bayesian-adaptive-allocation': diagram(
+    'Two-stage Bayesian allocation on H = 0.4 Z₁ + 0.6 Z₂',
+    view(
+      'Uniform baseline (1,000 shots)',
+      'Equal allocation ignores the variance asymmetry between cliques A and B.',
+      ['Shots', 'A: 500', 'B: 500'],
+      ['True variance', '0.0007808']
+    ),
+    view(
+      'Stage-2 Beta(1,1) Neyman split (800 fresh shots)',
+      'After 100 pilot shots each (95 and 50 +1s), Beta smoothing yields V̂ₐ = 0.0351 and V̂ᵦ = 0.3565; using 800 fresh shots avoids pooling bias.',
+      ['Stage-1 pilot', 'A: 100', 'B: 100'],
+      ['Stage-2 shots', 'A: 191', 'B: 609'],
+      ['Unbiased Stage-2 variance', '0.0007503']
     )
   ),
   'L59-batched-cuda-covariance-offload': diagram(

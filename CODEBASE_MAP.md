@@ -1,6 +1,6 @@
 # Architecture Guide: Concept to Implementation Examples
 
-[Index](README.md) · [Glossary](GLOSSARY.md) · [Plan](PLAN.md)
+[Study home](PROGRESS.md) · [Glossary](GLOSSARY.md) · [Study plan](PLAN.md) · [Sources](SOURCES.md)
 
 This guide maps abstract quantum theory and symplectic invariants to concrete, canonical Rust implementation patterns. Rather than tying understanding to any single proprietary repository, code is proposed here as an educational reference architecture that can be implemented in any high-performance systems language.
 

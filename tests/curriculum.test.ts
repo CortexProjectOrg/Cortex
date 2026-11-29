@@ -8,6 +8,7 @@ describe('Curriculum Structure & Academic Invariants', () => {
       expect(topic.number).toBe(index + 1);
       expect(topic.id).toBeTruthy();
       expect(topic.title).toBeTruthy();
+      expect(topic.subtitle.trim().length, `Topic ${topic.id} missing subtitle`).toBeGreaterThan(0);
       expect(topic.description).toBeTruthy();
       expect(topic.lectureIds.length).toBeGreaterThanOrEqual(1);
     });
@@ -30,7 +31,14 @@ describe('Curriculum Structure & Academic Invariants', () => {
     MASTERY_PACKS.forEach((pack, packIndex) => {
       expect(pack.packNumber).toBe(packIndex + 1);
       expect(pack.title).toBeTruthy();
+      expect(pack.theme.trim().length, `Pack ${pack.packNumber} missing theme`).toBeGreaterThan(0);
+      expect(pack.theme).not.toContain('·  ·');
       expect(pack.lectureIds.length).toBe(4);
+      const expectedMinutes = pack.lectureIds.reduce(
+        (sum, id) => sum + LECTURE_MAP.get(id)!.durationMinutes,
+        0
+      );
+      expect(pack.durationMinutes).toBe(expectedMinutes);
 
       pack.lectureIds.forEach((lectureId, slotIndex) => {
         const lecture = LECTURE_MAP.get(lectureId);

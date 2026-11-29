@@ -28,6 +28,7 @@ describe('Knowledge DAG & Dependency Tree Invariants', () => {
     expect(dag.nodes.size).toBe(108);
     expect(dag.nodeList.length).toBe(108);
     expect(ALL_LECTURES.length).toBe(108);
+    expect(dag.layers.some((layer) => /^Tier \d+$/.test(layer.title))).toBe(false);
 
     ALL_LECTURES.forEach((l) => {
       expect(dag.nodes.has(l.id)).toBe(true);

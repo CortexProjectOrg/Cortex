@@ -437,7 +437,7 @@ export const QUANTUM_SIMULATION_TOPICS: Topic[] = [
     id: 'open-quantum-systems',
     number: 15,
     title: 'Open quantum systems',
-    subtitle: '',
+    subtitle: 'Kraus Channels, Noise Models, Lindblad Dynamics, and Trajectories',
     description: 'Quantum channels, noise models, master equations, and stochastic trajectories.',
     color: 'blue',
     symbol: 'ρ',
@@ -448,7 +448,7 @@ export const QUANTUM_SIMULATION_TOPICS: Topic[] = [
     id: 'tensor-network-simulation',
     number: 16,
     title: 'Tensor-network quantum simulation',
-    subtitle: '',
+    subtitle: 'Schmidt Spectra, MPS, TEBD Evolution, and DMRG Search',
     description:
       'Entanglement spectra, matrix product states, local time evolution, and ground-state optimization.',
     color: 'sage',

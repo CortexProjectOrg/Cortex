@@ -1,4 +1,4 @@
-# Saturday 3: Clifford maps and stabilizer states
+# Session 3: Clifford maps and stabilizer states
 
 [Study plan](../../PLAN.md) · [Previous](../02-quantum-paulis/README.md) · [Next](../04-measurement-performance/README.md) · [My notes](../../notes/03-cliffords-stabilizers.md)
 

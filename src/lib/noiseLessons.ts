@@ -4,6 +4,7 @@ export const NOISE_CHARACTERIZATION = studyPack(
   {
     id: 'quantum-noise-characterization',
     title: 'Quantum Noise Characterization',
+    subtitle: 'Relaxation T1/T2, Randomized Benchmarking, Unitarity, and Filter Functions',
     description: 'Measure coherence, interpret randomized benchmarks, and probe noise by frequency.',
     color: 'ochre',
     symbol: 'T₂',

@@ -1,8 +1,8 @@
 # Working glossary
 
-[Index](README.md) · [Sources](SOURCES.md) · [My concept-note template](templates/NOTE.md)
+[Study home](PROGRESS.md) · [Study plan](PLAN.md) · [Sources](SOURCES.md) · [Notebook](notes/NOTE.md)
 
-Add an example in your own words whenever a definition becomes useful.
+Add an example in your own words in Notebook (date, question, definitions and assumptions, small example, prediction and check, code connection, and sources) whenever a definition becomes useful.
 
 ## Mathematics and quantum information
 

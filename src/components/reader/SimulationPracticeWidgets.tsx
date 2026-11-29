@@ -129,6 +129,79 @@ function RewriteWidget() {
   );
 }
 
+function BayesianAllocationWidget() {
+  const [hitsA, setHitsA] = useState(95);
+  const [hitsB, setHitsB] = useState(50);
+  const pilotShots = 100;
+  const stage2Budget = 800;
+  const wA = 0.4;
+  const wB = 0.6;
+  // Beta(1, 1) conjugate posterior predictive Bernoulli variance: E[p(1-p)] = alpha*beta / (S*(S+1))
+  const varPostA =
+    4 * wA * wA * (((hitsA + 1) * (pilotShots - hitsA + 1)) / ((pilotShots + 2) * (pilotShots + 3)));
+  const varPostB =
+    4 * wB * wB * (((hitsB + 1) * (pilotShots - hitsB + 1)) / ((pilotShots + 2) * (pilotShots + 3)));
+  const sigmaA = Math.sqrt(varPostA);
+  const sigmaB = Math.sqrt(varPostB);
+  const shotsA = Math.max(
+    1,
+    Math.min(stage2Budget - 1, Math.round((stage2Budget * sigmaA) / (sigmaA + sigmaB)))
+  );
+  const shotsB = stage2Budget - shotsA;
+  const seAdaptive = Math.sqrt(varPostA / shotsA + varPostB / shotsB);
+  const seEqual = Math.sqrt((varPostA + varPostB) / (stage2Budget / 2));
+  return (
+    <>
+      <p className="widget-prompt">
+        After 100 Beta(1,1)-regularized pilot shots per clique on H = 0.4 Z₁ + 0.6 Z₂, allocate the 800
+        independent Stage-2 shots proportional to posterior standard deviation.
+      </p>
+      <WidgetRange
+        label="Pilot +1 outcomes on A (wₐ = 0.4)"
+        min={50}
+        max={99}
+        step={1}
+        value={hitsA}
+        onChange={setHitsA}
+      />
+      <WidgetRange
+        label="Pilot +1 outcomes on B (wᵦ = 0.6)"
+        min={50}
+        max={99}
+        step={1}
+        value={hitsB}
+        onChange={setHitsB}
+      />
+      <figure>
+        <ul className="widget-tiles" aria-label="Stage-2 Neyman allocation of 800 independent shots">
+          <li className="widget-tile">
+            <span>Clique A · σ̂ₐ = {sigmaA.toFixed(3)}</span>
+            <meter min={0} max={stage2Budget} value={shotsA} aria-label="Stage-2 shots for A" />
+            <strong>{shotsA}</strong>
+          </li>
+          <li className="widget-tile">
+            <span>Clique B · σ̂ᵦ = {sigmaB.toFixed(3)}</span>
+            <meter min={0} max={stage2Budget} value={shotsB} aria-label="Stage-2 shots for B" />
+            <strong>{shotsB}</strong>
+          </li>
+        </ul>
+        <figcaption>
+          Beta(1,1) smoothing prevents zero-variance collapse even near k = 100, and keeping Stage-2
+          independent avoids adaptive pilot pooling bias.
+        </figcaption>
+      </figure>
+      <WidgetValues
+        values={[
+          ['Stage-2 split (A / B)', `${shotsA} / ${shotsB}`],
+          ['Posterior weighted variances', `V̂ₐ = ${varPostA.toFixed(4)}, V̂ᵦ = ${varPostB.toFixed(4)}`],
+          ['Adaptive Stage-2 SE', seAdaptive.toFixed(5)],
+          ['Equal Stage-2 SE (400 / 400)', seEqual.toFixed(5)]
+        ]}
+      />
+    </>
+  );
+}
+
 function ShotBudgetWidget() {
   const [first, setFirst] = useState(60);
   const second = 120 - first;
@@ -331,6 +404,28 @@ export const SIMULATION_PRACTICE_WIDGETS = {
           correct: true,
           feedback:
             'For this fixed budget, allocating in proportion to the standard deviations 1 and 2 minimizes the variance.'
+        }
+      ]
+    }
+  },
+  bayesianAllocation: {
+    title: 'Bayesian two-stage shot allocation',
+    Component: BayesianAllocationWidget,
+    check: {
+      question:
+        'Why must a naive Stage-2 sample mean exclude the pilot outcomes when pilot data chose mₐ, mᵦ?',
+      options: [
+        {
+          label:
+            'Pooling counts selected conditionally on pilot outcomes introduces adaptive estimation bias',
+          correct: true,
+          feedback:
+            'When allocation depends on pilot realizations, naive unweighted pooling is correlated with sample fluctuations; independent Stage-2 draws remain strictly unbiased.'
+        },
+        {
+          label: 'Because Beta(1,1) priors forbid combining independent samples',
+          feedback:
+            'A Beta posterior tracks uncertainty validly, whereas pooling conditionally weighted counts biases a naive sample-mean estimator.'
         }
       ]
     }

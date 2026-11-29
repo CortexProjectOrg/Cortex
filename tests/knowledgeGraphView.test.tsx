@@ -98,11 +98,11 @@ it('migrates old focus links, keeps derived connections separate, and lists ever
   expect(screen.getByText('Compare a starting lecture')).toBeTruthy();
 
   cleanup();
-  mount('/tree?focus=L13-density-matrices-mixed-states');
-  const densityLane = within(screen.getByRole('region', { name: 'Next lectures' }));
-  expect(densityLane.getAllByRole('button', { name: /^Explore / })).toHaveLength(4);
-  fireEvent.click(densityLane.getByRole('button', { name: /Show all connections/ }));
-  expect(densityLane.getAllByRole('button', { name: /^Explore / }).length).toBeGreaterThan(4);
+  mount('/tree?focus=L31-gottesman-knill-theorem');
+  const wideLane = within(screen.getByRole('region', { name: 'Next lectures' }));
+  expect(wideLane.getAllByRole('button', { name: /^Explore / })).toHaveLength(4);
+  fireEvent.click(wideLane.getByRole('button', { name: /Show all connections/ }));
+  expect(wideLane.getAllByRole('button', { name: /^Explore / }).length).toBeGreaterThan(4);
 });
 it('gives the paper parameter precedence over a focused lecture', () => {
   mount('/tree?focus=' + rootId + '&study=paper');

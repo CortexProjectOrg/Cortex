@@ -13,6 +13,7 @@ export const PROOF_PACK = studyPack(
   {
     id: 'mathematical-proofs',
     title: 'Mathematical proofs',
+    subtitle: 'Quantifiers, Contradiction, Structural Induction, and Loop Invariants',
     description: 'Quantifiers, implication, induction, and invariants with complete proofs.',
     color: 'sage',
     symbol: '∀',

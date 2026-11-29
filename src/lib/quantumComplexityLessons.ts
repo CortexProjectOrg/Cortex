@@ -4,6 +4,7 @@ export const QUANTUM_COMPLEXITY = studyPack(
   {
     id: 'quantum-complexity',
     title: 'Quantum computational complexity',
+    subtitle: 'BQP and PP, QMA Local Hamiltonians, Simulation, and Speedup Limits',
     description:
       'BQP and PP, QMA and local Hamiltonians, simulation tasks, and precision-dependent resource bounds.',
     color: 'ochre',

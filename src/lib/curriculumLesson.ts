@@ -5,6 +5,7 @@ export type LessonDraft = Pick<Lecture, 'id' | 'title' | 'question' | 'prerequis
   theory: string;
   example: string;
   exercise: string;
+  reflectionPrompts?: string[];
   reference: PaperReference;
   formula: { name: string; expression: string; context: string };
 };
@@ -13,7 +14,8 @@ export function lessonContent(
   overview: string,
   theory: string,
   example: string,
-  exercise: string
+  exercise: string,
+  reflectionPrompts: string[] = []
 ): Lecture['content'] {
   return {
     motivation: overview,
@@ -21,24 +23,24 @@ export function lessonContent(
     workedExample: example,
     exercise,
     codeWalkthrough: '',
-    reflectionPrompts: []
+    reflectionPrompts
   };
 }
 
 export function studyPack(
-  topic: Omit<Topic, 'number' | 'subtitle' | 'lectureIds'>,
+  topic: Omit<Topic, 'number' | 'subtitle' | 'lectureIds'> & { subtitle?: string },
   firstLecture: number,
   drafts: readonly LessonDraft[]
 ) {
   const lectures: Lecture[] = drafts.map(
-    ({ overview, theory, example, exercise, reference, formula, ...draft }, i) => ({
+    ({ overview, theory, example, exercise, reflectionPrompts, reference, formula, ...draft }, i) => ({
       ...draft,
       topicId: topic.id,
       lectureNumber: firstLecture + i,
       packNumber: Math.floor((firstLecture - 1 + i) / 4) + 1,
       packSlot: ((firstLecture - 1 + i) % 4) + 1,
       subtitle: '',
-      content: lessonContent(overview, theory, example, exercise),
+      content: lessonContent(overview, theory, example, exercise, reflectionPrompts ?? []),
       paperReferences: [reference],
       theoreticalCitations: [
         {
@@ -56,7 +58,7 @@ export function studyPack(
     })
   );
   return {
-    topic: { ...topic, subtitle: '', lectureIds: lectures.map(({ id }) => id) },
+    topic: { ...topic, subtitle: topic.subtitle ?? '', lectureIds: lectures.map(({ id }) => id) },
     lectures
   };
 }

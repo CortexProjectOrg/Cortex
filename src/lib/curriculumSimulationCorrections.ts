@@ -39,13 +39,29 @@ Let $H=\sum_{\alpha\in\{X,Y,Z\}}(\alpha_1\alpha_2+\alpha_2\alpha_3)$. The reflec
     }
   },
   40: {
-    additions: {
-      theory: String.raw`A color-preserving graph automorphism is a candidate mapping of the terms. To lift the permutation, check that it respects every binary linear dependency among their labels, extend the compatible symplectic action, and solve or verify the signed coefficient conditions from L39. A graph edge records anticommutation between terms and does not by itself supply any of those checks.`
+    replacements: {
+      theory: [
+        [
+          String.raw`**Theorem (Nation et al. 2026):**
+Every automorphism of the colored interaction graph that satisfies symplectic linearity corresponds to a Clifford symmetry of the quantum Hamiltonian!`,
+          String.raw`**Necessary vs. sufficient conditions (Nation et al. 2026):**
+A color-preserving graph automorphism $\phi$ induces a Clifford symmetry of $H$ **only when** (1) it extends to a valid symplectic linear map $F \in \mathrm{Sp}(2n,\mathbb{F}_2)$ on the Pauli labels and (2) the conjugation signs $s_j \in \{\pm 1\}$ in $U P_j U^\dagger = s_j P_{\phi(j)}$ satisfy $s_j c_j = c_{\phi(j)}$ simultaneously (weighting vertex colors by $|c_j|$ if sign flips are tracked). For example, on $H = X_1 + Y_1 + Z_1$, swapping $X_1 \leftrightarrow Y_1$ while fixing $Z_1$ is a symplectically linear graph automorphism, yet no unitary conjugation $U$ exists with $s_X = s_Y = s_Z = +1$ because $[X_1,Y_1]=2iZ_1$ would negate.`
+        ]
+      ]
     },
     content: {
       codeWalkthrough:
-        'Build edges by testing the symplectic pairing of each pair of terms. One u64 per adjacency row supports at most 64 vertices. For larger graphs use multiple words or adjacency lists.'
-    }
+        'Build edges by testing the symplectic pairing of each pair of terms. One u64 per adjacency row supports at most 64 vertices. For larger graphs use multiple words or adjacency lists. Verify symplectic linearity and signed coefficient invariance (L39) before accepting a candidate graph automorphism.'
+    },
+    formulas: [
+      {
+        formulaName: 'Hamiltonian Colored Interaction Graph Definition',
+        expression: String.raw`G_H = (V, E, c_V), \quad V = \{P_j\}, \; c_V(P_j) = c_j, \; (P_i, P_j) \in E \iff \omega(P_i, P_j) \neq 0`,
+        source: 'Nation, Simon, et al. (2026)',
+        theoremOrEquation:
+          'Section III-A: Colored anticommutation graph (necessary signature for Clifford symmetries)'
+      }
+    ]
   },
   41: {
     additions: {
@@ -114,7 +130,10 @@ Let $S=X_1X_2X_3X_4$ and $H=Z_1Z_2+Z_2Z_3+Z_3Z_4+S$. Each bond commutes with $S$
 
 In sector $s=\pm1$, the reduced energy is $z_2+z_2z_3+z_3z_4+s$. The first three terms simultaneously reach $-1$ at $(z_2,z_3,z_4)=(-1,+1,-1)$. Thus $E_{\min}(+1)=-2$ and $E_{\min}(-1)=-4$. The global ground energy is $-4$; each sector has eight states.`,
       codeWalkthrough:
-        'Check each Pauli term under conjugation. Sum signed coefficients after substituting the sector bits. For this diagonal example, enumerate the eight triples of remaining Z eigenvalues per sector.'
+        'Check each Pauli term under conjugation. Sum signed coefficients after substituting the sector bits. For this diagonal example, enumerate the eight triples of remaining Z eigenvalues per sector.',
+      exercise: String.raw`**Pencil & Paper Exercise:**
+1. A 28-qubit Hamiltonian has $5$ independent commuting symmetries. What is the dimension of each reduced sector block?
+2. Compare the bytes of RAM required to store a complex-double vector in the full $2^{28}$ space versus one reduced sector block.`
     }
   },
   45: {
@@ -124,7 +143,10 @@ In sector $s=\pm1$, the reduced energy is $z_2+z_2z_3+z_3z_4+s$. The first three
   },
   46: {
     additions: {
-      theory: String.raw`Let $Q_m=[q_1,\ldots,q_m]$ contain the orthonormal Krylov vectors. The three-term recurrence column by column gives $HQ_m=Q_mT_m+\beta_m q_{m+1}e_m^\mathsf T$. Multiplication by $Q_m^\dagger$ removes the last term by orthogonality and yields $Q_m^\dagger H Q_m=T_m$.`
+      theory: String.raw`Let $Q_m=[q_1,\ldots,q_m]$ contain the orthonormal Krylov vectors. Orthogonalizing $Aq_j$ against earlier basis vectors cancels $q_i^* A q_j = (A q_i)^* q_j$ for all $i < j - 1$ because $Aq_i \in \operatorname{span}\{q_1,\ldots,q_{i+1}\}$. Column by column this yields $AQ_m=Q_mT_m+\beta_m q_{m+1}e_m^\mathsf T$, and multiplying on the left by $Q_m^\dagger$ gives $Q_m^\dagger A Q_m=T_m$.`
+    },
+    content: {
+      codeWalkthrough: String.raw`Run a three-term loop keeping only q_{j-1}, q_j, and w: compute w = matvec(q_j) - beta_{j-1} * q_{j-1}, set alpha_j = dot(q_j, w), subtract alpha_j * q_j, compute beta_j = norm(w), and stop cleanly on exact breakdown when beta_j <= tol before dividing.`
     }
   },
   47: {
@@ -174,20 +196,66 @@ Each term permutes indices without a collision. Access locality depends on the f
     }
   },
   49: {
-    additions: {
-      theory: String.raw`For an independently measured $\pm1$ term weighted by $c$, the per-shot standard deviation is $s=|c|\sqrt{1-\mu^2}$, which can exceed one. The worst-case standard deviation is $|c|$. For a positive integer budget assign one shot to each estimated term, then allocate each extra shot where it most reduces variance, $s^2/[N(N+1)]$. This handles integer rounding and exactly spends the specified budget.`
-    }
+    content: {
+      theory: String.raw`### 1. The Exact Sample-Mean Variance
+
+When an observable $P_j \in \{\pm 1\}$ is measured over $N_j$ i.i.d. draws on $|\psi\rangle$, the sample mean $\hat{P}_j = N_j^{-1}\sum_{k=1}^{N_j} m_{j,k}$ has **exact** variance (for any $N_j \ge 1$, directly from independence and $\operatorname{Var}(P_j) = 1 - \langle P_j\rangle^2$):
+
+$$\mathrm{Var}(\hat{P}_j) = \frac{\sigma_j^2}{N_j} = \frac{1 - \langle P_j \rangle^2}{N_j} \le \frac{1}{N_j}.$$
+
+When $H = c_0 I + \sum_{j=1}^M c_j P_j$ has non-identity Pauli terms $P_j \neq I$ measured independently, $c_0 I$ has zero variance ($\sigma_0 = 0$) and contributes deterministically without any measurement shots, so:
+
+$$\mathrm{Var}(\hat{H}) = \sum_{j=1}^M \frac{c_j^2 \sigma_j^2}{N_j}, \qquad s_j = |c_j|\sigma_j \le |c_j|.$$
+
+### 2. Worst-Case Sufficient $1/\epsilon^2$ Budget
+
+By Cauchy–Schwarz, $\left(\sum_{j=1}^M s_j\right)^2 = \left(\sum_j \frac{s_j}{\sqrt{N_j}}\sqrt{N_j}\right)^2 \le \left(\sum_j \frac{s_j^2}{N_j}\right)\left(\sum_j N_j\right)$, with equality at Neyman allocation $N_j \propto s_j = |c_j|\sigma_j$. Bounding each $\sigma_j \le 1$ gives a **worst-case sufficient budget** (upper bound on the Neyman optimum, not a universal lower bound since state-dependent $\sigma_j < 1$ requires fewer shots):
+
+$$N_{\text{sufficient}} = \left\lceil \frac{1}{\epsilon^2}\left(\sum_{j=1}^M |c_j|\right)^2 \right\rceil,$$
+
+excluding the identity coefficient $c_0$. Notice how even with $\|c\|_1 = 100$ on non-identity terms and $\epsilon = 1.6 \times 10^{-3}$, the worst-case independent budget reaches $\approx 3.9 \times 10^9$ shots ($\sim 45$ days at $10^3\text{ shots/s}$), motivating commuting-clique grouping.`,
+      workedExample: String.raw`#### Calculating Shot Budget for a 2-Term Observable
+
+Let $H = 2.0 P_1 + 3.0 P_2$ ($P_1, P_2 \ne I$), using the worst-case bound $\sigma_1 = \sigma_2 = 1.0$ and target standard error $\epsilon = 0.05$.
+
+1. Uniform allocation ($N_1 = N_2 = N/2$): $\mathrm{Var}(\hat{H}) = \frac{4}{N/2} + \frac{9}{N/2} = \frac{26}{N} \le 0.0025 \implies N = 10{,}400$ shots.
+2. Optimal proportional allocation ($N_1 = \frac{2}{5}N$, $N_2 = \frac{3}{5}N$): $\mathrm{Var}(\hat{H}) = \frac{4}{\frac{2}{5}N} + \frac{9}{\frac{3}{5}N} = \frac{25}{N} \le 0.0025 \implies N_{\mathrm{opt}} = 10{,}000$ shots.
+
+Allocating one shot per non-identity term and greedily assigning each remaining shot where $s_j^2/[N_j(N_j+1)]$ is largest reproduces discrete Neyman allocation cleanly.`,
+      codeWalkthrough: String.raw`#### Worst-Case Independent Shot Budget in Rust
+
+~~~rust
+/// Sufficient shot budget under worst-case Pauli variance (sigma_j = 1),
+/// passing only non-identity Hamiltonian coefficients in non_identity_coeffs.
+pub fn worst_case_independent_shots(non_identity_coeffs: &[f64], epsilon: f64) -> u64 {
+    assert!(epsilon > 0.0);
+    let l1_non_identity: f64 = non_identity_coeffs.iter().map(|c| c.abs()).sum();
+    (l1_non_identity / epsilon).powi(2).ceil() as u64
+}
+~~~`,
+      exercise: String.raw`**Pencil & Paper Exercise:**
+1. A Hamiltonian's non-identity Pauli terms have $\sum_{j\ge 1}|c_j| = 50.0$. Compute the worst-case independent shot budget for standard error $\epsilon = 0.01$.
+2. At $10^4$ shots per second, how many minutes does that budget require, and why is adding $c_0 I$ excluded from the shot allocation?`
+    },
+    formulas: [
+      {
+        formulaName: 'Independent Measurement Variance & Neyman Bound',
+        expression: String.raw`\mathrm{Var}(\hat{H}) = \sum_{j=1}^M \frac{c_j^2 \sigma_j^2}{N_j}, \quad N_{\mathrm{opt}} = \frac{\left(\sum_{j=1}^M |c_j|\sigma_j\right)^2}{\epsilon^2} \le \frac{\|c_{\neq I}\|_1^2}{\epsilon^2}`,
+        source: 'Wecker, Hastings & Troyer, Phys. Rev. A 92, 062318 (2015)',
+        theoremOrEquation: 'Section II: Variance-minimizing independent shot allocation'
+      }
+    ]
   },
   50: {
     content: {
       theory: String.raw`### 1. The commutation graph
 
-Create one vertex per observable and an edge between distinct commuting Pauli labels. A clique can be measured in one joint stabilizer basis. In a qubit-wise compatible clique each wire uses at most one nonidentity basis, so local rotations suffice.
+Create one vertex per non-identity Pauli observable and an edge between distinct commuting Pauli labels ($\omega(P_i,P_j)=0$). Every clique can be measured simultaneously in one joint eigenbasis. In a **qubitwise commuting (QWC)** clique, each qubit takes at most one non-identity axis across all terms in the clique, so single-qubit rotations suffice; under **general commutation (GC)** (e.g., $\{XX, YY, ZZ\}$), pairs can differ on an even number of wires and still commute, yielding fewer cliques at the cost of an entangling Clifford diagonalization circuit.
 
 ### 2. The Minimum Clique Cover Problem
 
-Choose cliques covering all vertices. Removing duplicate assignments from a cover leaves valid cliques, so a minimum setting cover can be taken as a partition. Equivalently color the anticommutation graph. Greedy coloring is a heuristic, with quality depending on vertex order and graph structure. Minimizing the number of settings and minimizing estimator variance under a shot budget are distinct objectives.`,
-      workedExample: String.raw`For $XX,YY,ZZ,XI$, one partition is $\{XX,YY,ZZ\}$ and $\{XI\}$. The first three commute in pairs because each unequal axis appears on two wires. $XI$ anticommutes with $YY$ and $ZZ$, so one setting cannot cover the set. Another valid two-setting partition is $\{XX,XI\}$ and $\{YY,ZZ\}$.`,
+Choose cliques covering all vertices. Removing duplicate assignments leaves valid cliques, so a minimum setting cover can be taken as a partition—equivalently graph coloring on the anticommutation complement $\overline{G}$. Greedy coloring depends strongly on vertex order and graph structure. Moreover, fewer measurement settings does not automatically reduce variance under a fixed shot budget, because correlated terms within a clique contribute cross-covariances $2c_i c_j \operatorname{Cov}(P_i,P_j)$ to the clique variance.`,
+      workedExample: String.raw`For $\{XX, YY, ZZ, XI\}$, all three pairs in $\{XX, YY, ZZ\}$ overlap on two unlike wires so they pairwise commute under general commutation, whereas QWC splits $\{XX, YY, ZZ\}$ into three separate single-term cliques. Since $XI$ anticommutes with $YY$ and $ZZ$, no single setting covers all four observables; valid two-setting GC partitions include $\{\{XX, YY, ZZ\}, \{XI\}\}$ and $\{\{XX, XI\}, \{YY, ZZ\}\}$.`,
       codeWalkthrough:
         'Color the anticommutation graph in a stated vertex order, keeping an independent set in each color. Check coverage and disjointness, then evaluate the variance objective for the candidate allocation.'
     }
@@ -197,29 +265,48 @@ Choose cliques covering all vertices. Removing duplicate assignments from a cove
     content: {
       theory: String.raw`### 1. The Clique Rotation Problem
 
-Use signed diagonalization as in L43. If $UPU^\dagger=(-1)^rZ^z$, read computational bits $b$ after $U$ and report $(-1)^{r+z\cdot b}$. Multiplicative dependencies among clique observables survive conjugation, including their signs.
+A clique of $k$ pairwise-commuting Pauli observables $P_1, \ldots, P_k$ spans an abelian subgroup of rank $r \le n$. Applying L43's signed Clifford diagonalization circuit $U$ conjugates every generator into a signed $Z$-string $U P_j U^\dagger = (-1)^{r_j} Z^{z_j}$. Measuring all computational basis bits $b \in \{0,1\}^n$ in a single shot after executing $U$ then yields every clique eigenvalue simultaneously via classical parity:
+
+$$y_j = (-1)^{r_j + z_j \cdot b}.$$
+
+Because conjugation is a group homomorphism, any multiplicative identity $P_3 = \pm P_1 P_2$ among clique observables is preserved automatically across both the unitary rotation and the classical XOR decoder—no extra quantum gates are required per dependent observable.
 
 ### 2. Circuit Synthesis Complexity
 
-The circuit acts once per shot. The outcome parity is then classical work per observable. Count the diagonalizing gates separately from wire routing and from parity accumulation.`,
+Finding and synthesizing $U$ costs classical preprocessing time $O(k n^2)$ once per clique and appends at most $O(r n)$ two-qubit gates before measurement. The readout decoding cost $z_j \cdot b \pmod 2$ is purely classical bit-AND + parity per shot. When comparing QWC vs. GC measurement circuits on noisy hardware, weigh the shot-count gain against the two-qubit gate error added by $U$.`,
       workedExample: String.raw`First apply $\mathrm{CNOT}_{1\to2}$, then $H_1$. The CNOT sends $XX$ to $XI$ and $ZZ$ to $IZ$. After $H_1$, these are $ZI$ and $IZ$. Since $YY=-XX\,ZZ$, it becomes $-ZZ$. Read $b_1,b_2$ on wires 1 and 2, returning $(-1)^{b_1}$, $(-1)^{b_2}$ and $-(-1)^{b_1+b_2}$ for $XX,ZZ,YY$, respectively. The Bell state $\lvert\Phi^+\rangle$ gives both readout bits zero, so the three outcomes are $(+1,+1,-1)$.`,
+      exercise: String.raw`**Pencil & Paper Exercise:**
+Using the diagonalizing circuit $U = H_1\,\mathrm{CNOT}_{1\to 2}$ from the Worked Example (where $P_1 = X_1 X_2 \mapsto Z_1$ and $P_2 = Z_1 Z_2 \mapsto Z_2$):
+1. If the hardware readout is $(b_1 = 1, b_2 = 0)$, compute the decoded eigenvalues for $P_1$, $P_2$, and $P_3 = Y_1 Y_2$.
+2. Repeat for readout $(b_1 = 1, b_2 = 1)$.
+3. Verify in both cases that $P_1 P_2 P_3 = -1$, matching $X_1 X_2 \cdot Z_1 Z_2 \cdot Y_1 Y_2 = -I$.`,
       codeWalkthrough:
         'Store a sign bit and a Z support mask for each diagonalized observable. XOR the sign bit with the parity of the intersection of the support and the measured bits. Check that the Bell decoder gives YY = −1 for readout 00.'
     }
   },
   52: {
     content: {
+      motivation:
+        'Allocating measurement shots equally across all cliques wastes budget on low-variance or tiny-coefficient groups. By running a two-stage Bayesian update with Beta-Binomial regularization, you steer fresh Stage-2 shots toward high-variance cliques without boundary collapse or adaptive pooling bias.',
       theory: String.raw`### 1. The Neyman Optimal Allocation
 
 A shot in clique $g$ produces a joint vector $Y_g$. With coefficients $c_g$ and covariance $\Sigma_g$, its weighted variance is $V_g=c_g^\mathsf{T}\Sigma_g c_g$. Different clique batches are independent when settings and shot counts are fixed in advance. The aggregate variance is $\sum_g V_g/N_g$. Minimizing at fixed total budget gives $N_g\propto\sqrt{V_g}$. Use the marginal reduction $V_g/[N_g(N_g+1)]$ to allocate integer shots after assigning a positive minimum.
 
 ### 2. Multi-Round Adaptive Refinement
 
-A Beta prior $\mathrm{Beta}(\alpha,\beta)$ for Bernoulli $p$ updates to $\mathrm{Beta}(\alpha+s,\beta+f)$ after $s$ successes and $f$ failures. At posterior parameters $a,b$, its variance is $ab/[(a+b)^2(a+b+1)]$. For a $\pm1$ outcome the variance of its posterior mean $2p-1$ is four times that number. The conditional shot variance is $4p(1-p)$. For several jointly measured outcomes estimate their covariance from the same shots. To avoid selection bias in a simple two-stage analysis, use independent pilot data to choose a fixed final allocation and compute the final estimate from the final shots alone.`,
-      workedExample: String.raw`Take weighted per-shot variances $V_A=0.0199$ and $V_B=1$. A fixed 1,000-shot equal allocation gives $0.0199/500+1/500=0.0020398$. If 250 shots per group are reserved and the variances treated as known for a fixed-design comparison, assign the remaining 500 as 60 to A and 440 to B. The totals are 310 and 690. This fixed allocation yields $0.0199/310+1/690\approx0.0015135$, about a 26% reduction. It is a fixed-design variance calculation. A pooled estimator whose allocation depended on the pilot outcomes needs a separate error analysis.`,
-      exercise: String.raw`Two independent cliques have weighted per-shot variances $0.16$ and $0.64$. Find the continuous optimum for 1,000 shots. Compare the two integer allocations bracketing that optimum using $0.16/N_1+0.64/N_2$. Which wins?`,
+A Beta prior $\mathrm{Beta}(\alpha,\beta)$ for Bernoulli $p=(1+\langle P\rangle)/2$ updates to $\mathrm{Beta}(\alpha+k,\beta+m-k)$ after $k$ $+1$-outcomes in $m$ trials. The posterior expected Bernoulli variance is $\mathbb{E}_{\mathrm{post}}[p(1-p)] = \frac{(\alpha+k)(\beta+m-k)}{(\alpha+\beta+m)(\alpha+\beta+m+1)}$, which stays strictly positive even if all pilot outcomes agree ($k=m$), preventing zero-shot division collapse. For $\pm 1$ Pauli outcomes scaled by $w_g$, $\hat{V}_g = 4 w_g^2 \mathbb{E}_{\mathrm{post}}[p_g(1-p_g)]$. To eliminate adaptive selection bias cleanly in a simple two-stage estimator, compute the final mean solely from the independent Stage-2 shots allocated using the Stage-1 posterior variances (rather than naively pooling Stage-1 and Stage-2 counts). Regularization and finite-pilot uncertainty mean finite-sample adaptive schemes approach rather than saturate the asymptotic Cramér–Rao bound.`,
+      workedExample: String.raw`#### Two-Stage Beta(1,1) Adaptive Allocation on $H = 0.4 Z_1 + 0.6 Z_2$
+
+Consider two cliques $A = \{Z_1\}$ ($w_A = 0.4$) and $B = \{Z_2\}$ ($w_B = 0.6$) with true success probabilities $p_A = 0.95$ and $p_B = 0.50$, so $V_A^{\text{true}} = 4(0.16)(0.0475) = 0.0304$ and $V_B^{\text{true}} = 4(0.36)(0.25) = 0.3600$.
+
+1. **Stage-1 Pilot ($200$ shots):** Measure $100$ shots per clique with uniform prior $\mathrm{Beta}(1,1)$, observing $k_A = 95$ and $k_B = 50$ $+1$-outcomes. The posterior-predictive weighted variances are:
+   $$\hat{V}_A = 4(0.16)\frac{96\cdot 6}{102\cdot 103} \approx 0.0351, \qquad \hat{V}_B = 4(0.36)\frac{51\cdot 51}{102\cdot 103} \approx 0.3565.$$
+2. **Stage-2 Adaptive Split ($800$ fresh shots):** Allocate proportional to $\sqrt{\hat{V}_A} \approx 0.1873$ and $\sqrt{\hat{V}_B} \approx 0.5971$:
+   $$m_A^{(2)} = \operatorname{round}\!\left(800\cdot\frac{0.1873}{0.1873+0.5971}\right) = 191, \qquad m_B^{(2)} = 609.$$
+3. **Unbiased Comparison:** Evaluating on the $800$ fresh Stage-2 shots avoids pilot pooling bias and yields true estimator variance $\frac{0.0304}{191} + \frac{0.3600}{609} \approx 0.0007503$ ($\mathrm{SE} \approx 0.02739$), already improving on the non-adaptive uniform $1{,}000$-shot baseline ($\frac{0.0304}{500} + \frac{0.3600}{500} = 0.0007808$, $\mathrm{SE} \approx 0.02794$).`,
+      exercise: String.raw`Two independent cliques have weighted per-shot variances $0.16$ and $0.64$. Find the continuous Neyman optimum for $1{,}000$ total shots, check the resulting optimal variance, and explain why Stage-2 adaptive estimators should not naively pool Stage-1 pilot outcomes.`,
       codeWalkthrough:
-        'For each clique, form the scalar weighted outcome per shot or compute its joint covariance on the pilot. Allocate the fixed final budget using the integer marginal gains. Record whether pilot observations enter the final estimator.'
+        'Compute posterior predictive Beta(alpha+k, beta+m-k) variance per clique from Stage-1 pilot outcomes, allocate Stage-2 budget proportionally to sqrt(V_g), and compute the final Hamiltonian mean strictly over independent Stage-2 draws.'
     },
     formulas: [
       {
@@ -229,25 +316,53 @@ A Beta prior $\mathrm{Beta}(\alpha,\beta)$ for Bernoulli $p$ updates to $\mathrm
         theoremOrEquation: 'Independent fixed-size clique batches'
       },
       {
-        formulaName: 'Beta posterior variance',
-        expression: String.raw`\operatorname{Var}(p\mid D)=\frac{ab}{(a+b)^2(a+b+1)}`,
+        formulaName: 'Beta posterior predictive Bernoulli variance',
+        expression: String.raw`\mathbb{E}_{\mathrm{post}}[p(1-p)] = \frac{ab}{(a+b)(a+b+1)}`,
         source: 'Beta–Bernoulli conjugacy',
-        theoremOrEquation: 'Posterior parameters a and b'
+        theoremOrEquation: 'Posterior parameters a = α + k, b = β + m − k'
       }
+    ],
+    reflectionPrompts: [
+      'Why does pooling Stage-1 pilot outcomes with Stage-2 counts selected from that pilot bias a naive unweighted sample mean?',
+      'How does a Beta(1,1) prior protect adaptive allocation when a small pilot observes zero variance empirically?',
+      'Why is there a gap between a finite-round regularized allocator and the asymptotic Cramér–Rao bound?'
     ]
   },
   53: {
     prerequisites: ['L52-bayesian-adaptive-allocation'],
     additions: {
-      theory: String.raw`### Conditional shot covariance
+      theory: String.raw`### Conditional shot covariance in AQUIRE
 
-For a posterior draw $\theta$, let $\mu_i(\theta)=\mathbb E[Y_i\mid\theta]$ and $m_{ij}(\theta)=\mathbb E[Y_iY_j\mid\theta]$. AQUIRE Eq. (7a) integrates $m_{ij}(\theta)-\mu_i(\theta)\mu_j(\theta)$ over the posterior. This is the mean conditional shot covariance. The covariance of the conditional means is a different term, and the two add to the covariance of the posterior predictive outcomes. For a posterior concentrated on $\lvert\Phi^+\rangle$ and $Y_i=Z_i$, both conditional means are always zero. The conditional product is always one, so the first term is one and the second is zero. With a Markov chain, average the integrand over recorded states, including repeats after rejected moves. Dependence among states affects numerical error. See [AQUIRE Eq. (7) and Appendix C](https://arxiv.org/html/2605.00682v1).`
-    }
+For the **AQUIRE** (*Adaptive Quantum observable estimation via Bayesian updating and Posterior Covariance integration*) framework, draw parameter vectors $\theta_b$ via **Metropolis–Hastings MCMC** (proposing candidate $\theta'$ and accepting with probability $\min(1, \frac{\pi(\theta' \mid D) q(\theta \mid \theta')}{\pi(\theta \mid D) q(\theta' \mid \theta)})$). Because consecutive Markov chain states $\theta_b$ are autocorrelated (repeating the current state on rejections), statistical precision scales with the **Effective Sample Size**:
+$$\mathrm{ESS} = \frac{B}{1 + 2\sum_{k\ge 1} \rho_k},$$
+where $\rho_k$ is the lag-$k$ autocorrelation. Given $\theta$, let $\mu_i(\theta)=\mathbb E[Y_i\mid\theta]$ and $m_{ij}(\theta)=\mathbb E[Y_iY_j\mid\theta]$. AQUIRE Eq. (7a) integrates $m_{ij}(\theta)-\mu_i(\theta)\mu_j(\theta)$ over the posterior to compute mean conditional shot covariance, while the covariance of $\mu(\theta)$ captures epistemic uncertainty; both sum to total posterior predictive covariance. See [AQUIRE Eq. (7) and Appendix C](https://arxiv.org/html/2605.00682v1).`
+    },
+    reflectionPrompts: [
+      'Why do posterior covariance of conditional means and expected conditional shot covariance answer two different uncertainty questions?',
+      'Why does increasing chain length B without checking autocorrelation or ESS overestimate effective independent posterior information?'
+    ]
   },
   54: {
-    additions: {
-      theory: String.raw`Prepare $\lvert0\rangle$ repeatedly and estimate $e_{01}$ as the fraction reported as 1. Prepare $\lvert1\rangle$ repeatedly and estimate $e_{10}$ as the fraction reported as 0. Use separate calibration counts and propagate their uncertainty when it is appreciable.`
-    }
+    replacements: {
+      theory: [
+        [
+          String.raw`For an effective binary readout model, let $e_0=P(\hat 1|0)$ and $e_1=P(\hat 0|1)$. If the true population of $|1\rangle$ is $p$, the reported population is $q=e_0+(1-e_0-e_1)p$. Solve for $p$ using separately calibrated error rates. The slope gets small near $e_0+e_1=1$, where the detector loses information about the state.`,
+          String.raw`For an effective binary readout model, write $e_{01}=P(\hat 1\mid 0)$ (false-positive flip) and $e_{10}=P(\hat 0\mid 1)$ (false-negative flip). Prepare $|0\rangle$ repeatedly to calibrate $e_{01}$ and $|1\rangle$ repeatedly to calibrate $e_{10}$ via $M = \begin{pmatrix}1-e_{01}&e_{10}\\e_{01}&1-e_{10}\end{pmatrix}$. If the true population of $|1\rangle$ is $p$, the reported population is $q=e_{01}+(1-e_{01}-e_{10})p$. Solve for $p$ with separate calibration counts and propagate calibration uncertainty when appreciable. Near $e_{01}+e_{10}=1$, the matrix becomes singular and noise blows up.`
+        ]
+      ]
+    },
+    formulas: [
+      {
+        formulaName: 'Binary assignment correction',
+        expression: String.raw`p(1)=\frac{q(1)-e_{01}}{1-e_{01}-e_{10}}`,
+        source: 'Binary assignment matrix inversion',
+        theoremOrEquation: 'Solve M(1-p, p)^T = (1-q, q)^T for calibrated error rates e_{01}, e_{10}'
+      }
+    ],
+    reflectionPrompts: [
+      'Why does inverting a nearly singular readout confusion matrix amplify finite-shot variance and risk unphysical probabilities outside [0, 1]?',
+      'When can symmetry postselection detect an incoherent bit-flip yet miss a dephasing error inside the symmetry sector?'
+    ]
   },
   55: {
     replacements: {
@@ -256,25 +371,44 @@ For a posterior draw $\theta$, let $\mu_i(\theta)=\mathbb E[Y_i\mid\theta]$ and 
       ]
     },
     additions: {
-      theory:
-        'Here Majorana operators are Hermitian combinations of creation and annihilation operators. A Fenwick update path identifies stored parities affected by an occupation change. The complete Bravyi–Kitaev operator also needs the parity and occupation information used in querying a mode. Pauli support size counts nonidentity factors. Compiled circuit depth depends on geometry, basis changes, and scheduling.'
+      theory: String.raw`Here Majorana operators are Hermitian combinations of creation and annihilation operators. In the Bravyi–Kitaev mapping each orbital $j$ partitions qubit registers into three Fenwick-tree sets: an update set $U(j)$ (storing cumulative parities toggled when $n_j$ flips), a parity set $P(j)$ (computing $(-1)^{\sum_{k<j} n_k}$), and a flip set $F(j)$ (identifying partial-sum nodes combined with $j$). Each set has size $O(\log_2 n)$, reducing single-mode Pauli weight from $O(n)$ in Jordan–Wigner to $O(\log n)$, though compiled circuit depth still depends on device connectivity and gate scheduling.`
     },
     content: {
+      workedExample: String.raw`#### Majorana Decomposition of the Number Operator
+
+The fermionic number operator counts the occupation of orbital $j$:
+$$n_j = a_j^\dagger a_j.$$
+
+Substitute the Majorana expressions $a_j = (\gamma_{2j-1}+i\gamma_{2j})/2$ and $a_j^\dagger = (\gamma_{2j-1}-i\gamma_{2j})/2$:
+$$n_j = \frac{1}{4}\left(\gamma_{2j-1}^2 + i\gamma_{2j-1}\gamma_{2j} - i\gamma_{2j}\gamma_{2j-1} - i^2\gamma_{2j}^2\right) = \frac{1}{2}\left(I + i\gamma_{2j-1}\gamma_{2j}\right).$$
+
+In Jordan–Wigner coordinates, cancelling the identical trailing parity strings $(Z^{\otimes(j-1)})^2 = I^{\otimes(j-1)}$ gives:
+$$\gamma_{2j-1}\gamma_{2j} = (Z^{\otimes(j-1)} X_j)(Z^{\otimes(j-1)} Y_j) = X_j Y_j = i Z_j.$$
+
+Thus:
+$$n_j = \frac{I - Z_j}{2}.$$
+
+Since $Z_j|0\rangle = +|0\rangle$ and $Z_j|1\rangle = -|1\rangle$, $|0\rangle$ has occupation $0$ and $|1\rangle$ has occupation $1$.`,
       codeWalkthrough:
-        'Treat a Fenwick update routine as one part of the encoding. Check the full transformed creation and annihilation operators against their canonical anticommutation relations before using them.'
+        'Compute the update set U(j), parity set P(j), and remainder set R(j) explicitly on bit indices, combine them into the Pauli representations of gamma_{2j-1} and gamma_{2j}, and assert all canonical Clifford anticommutation relations {gamma_a, gamma_b} = 2 delta_{ab} I in unit tests.',
+      exercise: String.raw`**Pencil & Paper Exercise:**
+1. Compute the commutator $[\gamma_1 \gamma_2, \gamma_2 \gamma_3]$ using $\{\gamma_j, \gamma_k\} = 2\delta_{jk} I$.
+2. Express the 2-body hopping term $a_1^\dagger a_2 + a_2^\dagger a_1$ in terms of $\gamma_1, \gamma_2, \gamma_3, \gamma_4$.`
     }
   },
   56: {
     content: {
       theory: String.raw`### 1. Quadratic (Free) Fermionic Hamiltonians
 
-For Majoranas with $\{\gamma_j,\gamma_k\}=2\delta_{jk}$ and real skew-symmetric $A$, let $H=(i/4)\sum_{jk}A_{jk}\gamma_j\gamma_k$. The Heisenberg equation gives $\dot\gamma=A\gamma$, hence $\gamma(t)=e^{At}\gamma(0)$.
+With $\hbar = 1$, Majoranas $\{\gamma_j,\gamma_k\}=2\delta_{jk}I$, and a real skew-symmetric $2n\times 2n$ generator $A = -A^{\mathsf T}$, consider the quadratic Hamiltonian $H = \frac{i}{4}\sum_{j,k} A_{jk}\gamma_j\gamma_k$. Using $[\gamma_j\gamma_k, \gamma_\ell] = 2(\delta_{k\ell}\gamma_j - \delta_{j\ell}\gamma_k)$, the Heisenberg equation $d\gamma/dt = i[H, \gamma]$ closes linearly as $\dot\gamma = A\gamma$, yielding orthogonal transformation $\gamma(t) = R\gamma(0)$ with $R = e^{At} \in \mathrm{SO}(2n)$.
 
 ### 2. The Fermionic Covariance Matrix
 
-For an even fermionic Gaussian state, $\Gamma_{jk}=(i/2)\langle[\gamma_j,\gamma_k]\rangle$ determines its correlations. The real antisymmetric matrix has canonical $2\times2$ blocks with entries $\pm\nu_j$ and $|\nu_j|\le1$. Thus $-I\preceq\Gamma^2\preceq0$. A pure Gaussian state has $|\nu_j|=1$ for every block, while the maximally mixed state has $\Gamma=0$.
+For an even fermionic Gaussian state $\rho$, all correlations are determined by the $2n\times 2n$ real skew-symmetric covariance matrix $\Gamma_{jk} = \frac{i}{2}\operatorname{Tr}(\rho[\gamma_j,\gamma_k])$, whose eigenvalues occur in pairs $\pm i\nu_j$ with $|\nu_j|\le 1$ ($-I \preceq \Gamma^2 \preceq 0$; pure iff $\Gamma^2 = -I$). Under $\gamma \mapsto R\gamma$, $\Gamma' = R\Gamma R^{\mathsf T}$. By Wick's theorem, higher $2k$-point products factor into the Pfaffian of the $2k\times 2k$ covariance submatrix:
 
-Evolution gives $\Gamma'=R\Gamma R^\mathsf{T}$. Wick's rule evaluates a specified product of $2k$ distinct Majoranas through a Pfaffian of order $2k$ in $O(k^3)$ arithmetic. A sum of many such products costs proportionally more.`,
+$$\langle \gamma_{j_1}\cdots\gamma_{j_{2k}}\rangle = i^{-k}\operatorname{Pf}\!\left(\Gamma|_{j_1,\ldots,j_{2k}}\right),$$
+
+requiring $O(k^3)$ operations per $2k$-Majorana observable ($O(Mk^3)$ for $M$ observables), while updating $\Gamma$ across $m$ local matchgates takes $O(mn)$ arithmetic.`,
       workedExample: String.raw`For four modes, the covariance has eight rows and eight columns. With active and inactive Majoranas separated, a local rotation acts as:
 
 $$
@@ -283,14 +417,40 @@ $$
 \Gamma'=\begin{pmatrix}RAR^\mathsf T&RB\\-B^\mathsf TR^\mathsf T&D\end{pmatrix}.
 $$
 
-When $B\ne0$, the cross-block entries change as well as the active block. A fixed-size rotation touches $O(n)$ entries per step, so $m$ such steps cost $O(mn)$ and dense storage uses $O(n^2)$. At 1,000 modes a dense double-precision array has $2{,}000^2$ entries, or 32 MB.`
+When $B\ne0$, the cross-block entries change as well as the active block. A fixed-size rotation touches $O(n)$ entries per step, so $m$ such steps cost $O(mn)$ and dense storage uses $O(n^2)$. At 1,000 modes a dense double-precision array has $2{,}000^2$ entries, or 32 MB.`,
+      codeWalkthrough: String.raw`#### Updating Covariance Matrix under Givens Rotation in Rust
+
+~~~rust
+pub fn apply_givens_to_covariance(
+    gamma: &mut Array2<f64>,
+    i: usize,
+    j: usize,
+    theta: f64,
+) {
+    assert!(i != j && i < gamma.nrows() && j < gamma.ncols() && gamma.nrows() == gamma.ncols());
+    let (c, s) = (theta.cos(), theta.sin());
+    for col in 0..gamma.ncols() {
+        let (gi, gj) = (gamma[[i, col]], gamma[[j, col]]);
+        gamma[[i, col]] = c * gi - s * gj;
+        gamma[[j, col]] = s * gi + c * gj;
+    }
+    for row in 0..gamma.nrows() {
+        let (gi, gj) = (gamma[[row, i]], gamma[[row, j]]);
+        gamma[[row, i]] = c * gi - s * gj;
+        gamma[[row, j]] = s * gi + c * gj;
+    }
+}
+~~~`,
+      exercise: String.raw`**Pencil & Paper Exercise:**
+1. Show that for the Fock vacuum where $\langle \gamma_{2j-1}\gamma_{2j}\rangle = i$, the covariance matrix satisfies $\Gamma^2 = -I$.
+2. State the asymptotic time complexity of simulating $m$ nearest-neighbor matchgates on $n$ modes ($O(mn)$ to maintain $\Gamma$) separately from evaluating $M$ $2k$-Majorana observables via Wick's Pfaffian formula ($O(Mk^3)$).`
     },
     formulas: [
       {
         formulaName: 'Gaussian covariance bounds and evolution',
-        expression: String.raw`-I\preceq\Gamma^2\preceq0,\quad \Gamma'=R\Gamma R^\mathsf T`,
+        expression: String.raw`-I\preceq\Gamma^2\preceq0,\quad \Gamma'=R\Gamma R^\mathsf T,\quad \langle\gamma_{j_1}\cdots\gamma_{j_{2k}}\rangle=i^{-k}\operatorname{Pf}(\Gamma_{S})`,
         source: 'Sergey Bravyi, fermionic linear optics',
-        theoremOrEquation: 'Gaussian correlation matrices',
+        theoremOrEquation: 'Gaussian correlation matrices and Wick theorem',
         doiOrUrl: 'https://arxiv.org/abs/quant-ph/0404180'
       }
     ]
@@ -299,26 +459,45 @@ When $B\ne0$, the cross-block entries change as well as the active block. A fixe
     prerequisites: ['L27-stabilizer-states-generators', 'L31-gottesman-knill-theorem'],
     additions: {
       theory: String.raw`The three-qubit repetition checks are $ZZI$ and $IZZ$. For the Steane code, the same weight-four binary check support can define an $X$ check and a $Z$ check, for example $IIIXXXX$ and $IIIZZZZ$ under one choice of column order.`
-    }
+    },
+    reflectionPrompts: [
+      'Why can a physical permutation preserve a stabilizer code subspace yet act as the logical identity?',
+      'What property guarantees that a transversal single-block gate cannot turn a single-qubit error into a multi-qubit error within that block?'
+    ]
   },
   58: {
     content: {
       theory: String.raw`### 1. Mapping Basis States to GPU Threads
 
-Assign an output index $j$ to a thread. For each Hermitian Pauli term, gather complex amplitude $v_{j\oplus x}$ and include its complete phase from L47. Sum into that thread's output, then write once.
+Assign an output index $j$ to a GPU thread. For each Hermitian Pauli term $c P$ with binary mask $(x, z)$ and sign bit $r$, thread $j$ gathers input amplitude $v_{j\oplus x}$ and accumulates its complete phase factor from L47 before writing output $w_j$ once.
 
-### 2. Hardware Intrinsic Bit-Twiddling
+### 2. Hardware Intrinsic Bit-Twiddling & Warp Coalescing
 
-For a packed label, population count yields parity and the overlap phase. Use a complex accumulator. A warp shuffle is defined only for participating lanes. If the requested source lane is outside the mask or on another warp, use a suitable global or shared-memory load.
+On 32-thread GPU warps, consecutive threads hold consecutive indices $j, j+1, \ldots, j+31$. When a Pauli flip mask $x$ alters only the **low 5 bits** ($x < 32$), the gathered addresses $k = j \oplus x$ stay inside the same aligned warp, permitting register-to-register warp shuffle exchanges (such as \_\_shfl\_xor\_sync) without global re-reads. When $x$ flips **higher bits** ($x \ge 32$), $j \oplus x$ points to another warp or block, so coalesced transaction segments determine memory throughput and warp shuffles cannot replace global/shared memory loads.
 
 ### 3. Coalesced Memory Access and Shared Memory Tiling
 
-Measure actual bandwidth for the index permutation and data type. Tiling helps only when it improves those accesses or allows input reuse. A full Lanczos step also includes scalar reductions, recurrence updates, and possibly reorthogonalization.`,
-      workedExample: String.raw`A complex-single vector of length $2^{28}$ uses $2^{28}\cdot8$ bytes. A simplified full read and full write transfers about $4.29$ GB. At a hypothetical sustained $1{,}008$ GB/s, this is a lower bound of about $4.26$ ms for that transfer alone. Multiple terms, synchronization, finite efficiency, and convergence are separate costs.`,
+On memory-bound sparse matrix-vector steps, peak sustained DRAM/HBM bandwidth bounds single-pass gather+write latency; shared-memory tiling only helps if threads reuse amplitudes across multiple terms sharing active low bits. A full Lanczos iteration also includes inner-product reductions, vector AXPY updates, host-device synchronization, and any reorthogonalization.`,
+      workedExample: String.raw`A complex-single vector of length $2^{28}$ uses $2^{28}\cdot8\approx 2.15\times 10^9$ bytes ($\approx 2.15\,\mathrm{GB}$). Reading the input vector and writing the output vector transfers at least $\approx 4.29\,\mathrm{GB}$ across GPU memory. At $1{,}008\,\mathrm{GB/s}$ (or scaling linearly with $2\,\mathrm{TB/s}$+ HBM3 hardware), the raw transfer floor is $\approx 4.26\,\mathrm{ms}$ (or $\approx 2.1\,\mathrm{ms}$), with actual runtime increased by uncoalesced strides on high-bit terms, multi-term passes, and Krylov reductions.`,
       exercise:
-        'For each output index of a single-wire Y apply the gather rule. Then compute the effective bandwidth of a 4.3 GB read-and-write transfer taking 5 ms. Identify what else would need timing for a full Lanczos iteration.',
-      codeWalkthrough:
-        'For output j, gather k = j XOR x. Depending on the phase exponent modulo four, use v, i v, −v, or −i v, and multiply by the signed real coefficient. Compare the device output with a CPU complex matrix-vector product for I, X, Y, and Z on one and two wires.'
+        'For each output index of a single-wire Y apply the gather rule. Then compute the effective bandwidth of a 4.3 GB read-and-write transfer taking 5 ms, and explain why flipping qubit 0 permits an intra-warp shuffle while flipping qubit 10 does not.',
+      codeWalkthrough: String.raw`#### Coalesced Matrix-Free Pauli Kernel Sketch in CUDA C++
+
+~~~cuda
+__global__ void apply_pauli_term(
+    const float2* __restrict__ in_vec, float2* __restrict__ out_vec,
+    uint64_t dim, uint64_t x_mask, uint64_t z_mask, float coeff, int base_phase) {
+    uint64_t j = (uint64_t)blockIdx.x * blockDim.x + threadIdx.x;
+    if (j >= dim) return;
+    uint64_t k = j ^ x_mask;
+    float2 v = in_vec[k];
+    int p = (base_phase + 2 * __popcll(k & z_mask)) & 3;
+    float2 rot = (p == 0) ? v : (p == 1) ? make_float2(-v.y, v.x)
+               : (p == 2) ? make_float2(-v.x, -v.y) : make_float2(v.y, -v.x);
+    out_vec[j].x += coeff * rot.x;
+    out_vec[j].y += coeff * rot.y;
+}
+~~~`
     }
   },
   59: {
@@ -326,12 +505,12 @@ Measure actual bandwidth for the index permutation and data type. Tiling helps o
     content: {
       theory: String.raw`### 1. Heterogeneous Quantum Computing Pipeline
 
-For posterior draw $\theta$ and $d$ jointly measurable observables compute the upper triangle of $C_{ij}(\theta)=m_{ij}(\theta)-\mu_i(\theta)\mu_j(\theta)$. Its posterior average is the conditional shot covariance used in AQUIRE Eq. (7a). Keep separate estimates of posterior covariance of conditional means and Monte Carlo numerical error.
+For posterior draw $\theta$ and $d$ jointly measurable observables, define the conditional expectation vector $\mu_i(\theta) = \mathbb{E}[Y_i \mid \theta]$ and conditional second-moment matrix $m_{ij}(\theta) = \mathbb{E}[Y_i Y_j \mid \theta]$, so the conditional shot covariance is $C_{ij}(\theta) = m_{ij}(\theta) - \mu_i(\theta)\mu_j(\theta)$. Integrating the upper triangle over the posterior yields AQUIRE Eq. (7a), while keeping posterior epistemic covariance $\operatorname{Cov}(\mu(\theta))$ and Monte Carlo numerical error distinct.
 
 ### 2. Batched CUDA Architecture
 
-The estimator for $B$ retained draws is an array of $d(d+1)/2$ means. Each thread group accumulates partial sums for selected draws and pairs. Within a block, synchronize after writing shared memory before reducing it. Write one partial array per block, then launch a second reduction after the first kernel completes. Divide by the total retained sample count, including states repeated after rejected moves. Parallel chains can produce the draws, but within-chain transitions remain sequential. Report Monte Carlo uncertainty using chain-aware diagnostics or batch means. See [AQUIRE Appendix C](https://arxiv.org/html/2605.00682v1).`,
-      workedExample: String.raw`For two observables the output order can be $(1,1),(1,2),(2,2)$. On a Bell state with both observables $Z$, both means vanish and all three conditional moment entries are one. With two equally weighted draws, a Bell state and $\lvert00\rangle$, the second draw has conditional covariance zero. The integrated covariance array is $(1/2,1/2,1/2)$. The covariance of the two conditional mean vectors is instead $(1/4,1/4,1/4)$.`,
+The estimator for $B$ retained draws is an array of $d(d+1)/2$ means. Each thread group accumulates partial sums for selected draws and pairs. Within a block, synchronize after writing shared memory before reducing it. Write one partial array per block, then launch a second reduction after the first kernel completes. Divide by the total retained sample count, including states repeated after rejected moves. Parallel chains can produce the draws, but each chain must use an independent counter-based or splittable PRNG substream so chains stay uncorrelated. Report Monte Carlo uncertainty using chain-aware diagnostics or batch means. See [AQUIRE Appendix C](https://arxiv.org/html/2605.00682v1).`,
+      workedExample: String.raw`For two observables the upper-triangle output order can be $(1,1),(1,2),(2,2)$. On the maximally entangled Bell state $\lvert\Phi^+\rangle = (\lvert00\rangle+\lvert11\rangle)/\sqrt{2}$ with observables $Z_1, Z_2$, both single-qubit means vanish ($\mu_1 = \mu_2 = 0$) while $Z_1^2 = Z_2^2 = I$ and $\langle Z_1 Z_2 \rangle = +1$, so all three conditional covariance entries equal $1$. With two equally weighted draws—$\lvert\Phi^+\rangle$ and $\lvert00\rangle$ (which has conditional variance $0$)—the posterior-integrated conditional covariance array is $(1/2, 1/2, 1/2)$, whereas the epistemic covariance of the two conditional mean vectors $(0,0)$ and $(1,1)$ is $(1/4, 1/4, 1/4)$.`,
       exercise: String.raw`For a posterior concentrated on $\lvert\Phi^+\rangle$, compute the conditional shot covariance, covariance of conditional means, and predictive covariance for $Z_1,Z_2$. Then explain why repeating the same chain state increases the arithmetic draw count without adding an independent posterior observation.`,
       codeWalkthrough:
         'Test per-draw values against a CPU reference, then compare averaged upper-triangle arrays. Validate sample count, shape, and transpose symmetry. Measure end-to-end latency with transfer, chain generation, reduction, and synchronization included before making a performance claim.'
@@ -344,12 +523,21 @@ The estimator for $B$ retained draws is an array of $d(d+1)/2$ means. Each threa
         theoremOrEquation: 'Equation (7a) and Appendix C',
         doiOrUrl: 'https://arxiv.org/abs/2605.00682'
       }
+    ],
+    reflectionPrompts: [
+      'Why is heterogeneous CPU-GPU-QPU coupling useful for adaptive quantum estimation workflows?',
+      'Why do correlated pseudo-random seeds across parallel GPU MCMC chains collapse between-chain diversity and trigger false convergence diagnostics?',
+      'How do batched conditional covariance evaluations overlap cleanly with quantum circuit execution latency?'
     ]
   },
   60: {
     additions: {
       theory: String.raw`On a qubit–qutrit register define $P=X_2\otimes X_3$ and $Q=Z_2\otimes Z_3$, with $Z_dX_d=\omega_d X_dZ_d$ and $\omega_d=e^{2\pi i/d}$. Then $QP=(\omega_2\omega_3)PQ=-e^{2\pi i/3}PQ$. Keep one modular label per local dimension and combine the local scalar phases.`
-    }
+    },
+    reflectionPrompts: [
+      'Why do stabilizer elimination steps that require dividing by nonzero coefficients break over composite local dimension d = 4?',
+      'Why do local modular labels combine linearly inside mixed-dimension Pauli commutation phases?'
+    ]
   },
   61: {
     additions: {
