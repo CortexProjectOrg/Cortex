@@ -205,88 +205,95 @@ function LectureReaderContent() {
     resetKey: `${lecture.id}-${version}-${readingCorrected ? 'readonly' : 'ink'}`
   });
 
-  const renderToolbar = (annotationControls: React.ReactNode) => (
+  const renderModeButtons = (annotationControls: React.ReactNode) => (
     <>
-      <div className="reader-toolbar lecture-reader-toolbar">
-        <Link className="breadcrumb" to="/path">
-          <ArrowLeft size={14} /> Pack {lecture.packNumber} · Slot {lecture.packSlot}
-        </Link>
+      <button
+        type="button"
+        className={`button small ${hasBlankNotes ? 'soft' : 'secondary'} blank-page-toggle`}
+        aria-pressed={blankPageOpen}
+        title="Switch to blank canvas page (Shortcut: N)"
+        onClick={() => setBlankPageOpen(true)}
+      >
+        <StickyNote size={15} aria-hidden="true" />
+        <span>Blank page</span>
+      </button>
 
-        <div className="toolbar-actions">
-          {notebookNote && (
-            <Link className="text-link lecture-notes-link" to={`/notes/${notebookNote.id}`}>
-              Open lecture notes
-            </Link>
-          )}
-          <LectureProgressButtons id={lecture.id} />
-          <FavoriteButton id={lecture.id} title={lecture.title} />
-          <div
-            ref={stickyModeActions.slotRef}
-            className="reader-mode-actions-slot"
-            style={stickyModeActions.slotStyle}
-          >
+      {annotationControls}
+    </>
+  );
+
+  const renderToolbar = (annotationControls: React.ReactNode, options?: { dockedInHud: boolean }) => {
+    const dockedInHud = Boolean(options?.dockedInHud);
+    return (
+      <>
+        <div className="reader-toolbar lecture-reader-toolbar">
+          <Link className="breadcrumb" to="/path">
+            <ArrowLeft size={14} /> Pack {lecture.packNumber} · Slot {lecture.packSlot}
+          </Link>
+
+          <div className="toolbar-actions">
+            {notebookNote && (
+              <Link className="text-link lecture-notes-link" to={`/notes/${notebookNote.id}`}>
+                Open lecture notes
+              </Link>
+            )}
+            <LectureProgressButtons id={lecture.id} />
+            <FavoriteButton id={lecture.id} title={lecture.title} />
             <div
-              ref={stickyModeActions.actionsRef}
-              className={`reader-mode-actions${stickyModeActions.floating ? ' is-floating' : ''}`}
+              ref={stickyModeActions.slotRef}
+              className="reader-mode-actions-slot"
+              style={stickyModeActions.slotStyle}
             >
-              <button
-                type="button"
-                className={`button small ${hasBlankNotes ? 'soft' : 'secondary'} blank-page-toggle`}
-                aria-pressed={blankPageOpen}
-                title="Switch to blank canvas page (Shortcut: N)"
-                onClick={() => setBlankPageOpen(true)}
-              >
-                <StickyNote size={15} aria-hidden="true" />
-                <span>Blank page</span>
-              </button>
-
-              {annotationControls}
+              {!dockedInHud && (
+                <div className={`reader-mode-actions${stickyModeActions.floating ? ' is-floating' : ''}`}>
+                  {renderModeButtons(annotationControls)}
+                </div>
+              )}
             </div>
           </div>
         </div>
-      </div>
 
-      {hasPriorEdition && (
-        <div className="reader-toolbar">
-          <span>{readingCorrected ? 'Corrected edition' : 'Saved annotation edition ' + inkVersion}</span>
-          <button
-            type="button"
-            className="button secondary small"
-            onClick={() => setShowCurrent(!showCurrent)}
-          >
-            {readingCorrected ? 'Return to saved annotations' : 'Read the corrected edition'}
-          </button>
-        </div>
-      )}
-      {historicalCorrection && (
-        <details className="reader-correction-banner">
-          <summary>Correction for this saved edition</summary>
-          <p>{historicalCorrection}</p>
-        </details>
-      )}
-      {!legacyLayout && /\bscratchpad\b/i.test(lecture.content.exercise) && (
-        <p className="reader-exercise-hint">
-          {readingCorrected
-            ? 'Return to your saved annotations to work through the exercise on the page.'
-            : 'Use Annotate to work through the exercise on the page.'}
-        </p>
-      )}
-    </>
-  );
+        {hasPriorEdition && (
+          <div className="reader-toolbar">
+            <span>{readingCorrected ? 'Corrected edition' : 'Saved annotation edition ' + inkVersion}</span>
+            <button
+              type="button"
+              className="button secondary small"
+              onClick={() => setShowCurrent(!showCurrent)}
+            >
+              {readingCorrected ? 'Return to saved annotations' : 'Read the corrected edition'}
+            </button>
+          </div>
+        )}
+        {historicalCorrection && (
+          <details className="reader-correction-banner">
+            <summary>Correction for this saved edition</summary>
+            <p>{historicalCorrection}</p>
+          </details>
+        )}
+        {!legacyLayout && /\bscratchpad\b/i.test(lecture.content.exercise) && (
+          <p className="reader-exercise-hint">
+            {readingCorrected
+              ? 'Return to your saved annotations to work through the exercise on the page.'
+              : 'Use Annotate to work through the exercise on the page.'}
+          </p>
+        )}
+      </>
+    );
+  };
 
   return (
     <>
       <div className="reading-layout" inert={blankPageOpen}>
-        <div
-          className={`reading-main${stickyModeActions.floating ? ' has-floating-mode-actions' : ''}`}
-          style={stickyModeActions.containerStyle}
-        >
+        <div className="reading-main">
           <LectureSheet
             key={lecture.id + '-' + version}
             initialData={activeNote.lectureInk}
             legacyLayout={legacyLayout}
             contentVersion={version}
             onChange={saveLectureInk}
+            dockActionsInHud={stickyModeActions.floating}
+            renderHudActions={renderModeButtons}
             renderToolbar={renderToolbar}
           >
             {/* Main Lecture Text & Derivations */}

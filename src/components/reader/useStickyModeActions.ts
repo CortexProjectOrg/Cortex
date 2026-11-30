@@ -4,14 +4,12 @@ interface StickyModeState {
   floating: boolean;
   slotWidth: number;
   slotHeight: number;
-  pillHeight: number;
 }
 
 const INITIAL_STATE: StickyModeState = {
   floating: false,
   slotWidth: 0,
-  slotHeight: 0,
-  pillHeight: 0
+  slotHeight: 0
 };
 
 export interface StickyModeActionsOptions {
@@ -21,12 +19,11 @@ export interface StickyModeActionsOptions {
 
 /**
  * Keeps the reader mode actions ("Blank page" and "Annotate" / "Read") docked inside the
- * lecture toolbar at the top of the page, then promotes them into a compact floating pill
- * once scrolling carries their toolbar slot past the viewport edge.
+ * lecture toolbar at the top of the page, then promotes them into sticky mode once scrolling
+ * carries their toolbar slot past the viewport edge.
  */
 export function useStickyModeActions({ disabled = false, resetKey }: StickyModeActionsOptions = {}) {
   const slotRef = useRef<HTMLDivElement>(null);
-  const actionsRef = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<StickyModeState>(INITIAL_STATE);
 
   useEffect(() => {
@@ -36,8 +33,7 @@ export function useStickyModeActions({ disabled = false, resetKey }: StickyModeA
   useEffect(() => {
     const sync = () => {
       const slot = slotRef.current;
-      const actions = actionsRef.current;
-      if (disabled || !slot || !actions) {
+      if (disabled || !slot) {
         setState((prev) => (prev.floating ? INITIAL_STATE : prev));
         return;
       }
@@ -52,24 +48,16 @@ export function useStickyModeActions({ disabled = false, resetKey }: StickyModeA
         return;
       }
 
-      const actionsRect = actions.getBoundingClientRect();
       setState((prev) => {
         const slotWidth = prev.floating ? prev.slotWidth : Math.ceil(slotRect.width);
         const slotHeight = prev.floating ? prev.slotHeight : Math.ceil(slotRect.height);
-        const measuredPill = Math.ceil(actionsRect.height || prev.pillHeight || slotHeight);
-        if (
-          prev.floating &&
-          prev.slotWidth === slotWidth &&
-          prev.slotHeight === slotHeight &&
-          prev.pillHeight === measuredPill
-        ) {
+        if (prev.floating && prev.slotWidth === slotWidth && prev.slotHeight === slotHeight) {
           return prev;
         }
         return {
           floating: true,
           slotWidth,
-          slotHeight,
-          pillHeight: measuredPill
+          slotHeight
         };
       });
     };
@@ -78,16 +66,9 @@ export function useStickyModeActions({ disabled = false, resetKey }: StickyModeA
     window.addEventListener('scroll', sync, { passive: true });
     window.addEventListener('resize', sync, { passive: true });
 
-    let observer: ResizeObserver | undefined;
-    if (typeof ResizeObserver !== 'undefined' && actionsRef.current) {
-      observer = new ResizeObserver(sync);
-      observer.observe(actionsRef.current);
-    }
-
     return () => {
       window.removeEventListener('scroll', sync);
       window.removeEventListener('resize', sync);
-      observer?.disconnect();
     };
   }, [disabled, resetKey]);
 
@@ -99,16 +80,9 @@ export function useStickyModeActions({ disabled = false, resetKey }: StickyModeA
         }
       : undefined;
 
-  const containerStyle =
-    state.floating && state.pillHeight > 0
-      ? ({ '--floating-actions-height': `${state.pillHeight}px` } as CSSProperties)
-      : undefined;
-
   return {
     slotRef,
-    actionsRef,
     floating: state.floating,
-    slotStyle,
-    containerStyle
+    slotStyle
   };
 }

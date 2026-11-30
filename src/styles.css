@@ -2077,21 +2077,36 @@ h3 {
 
 .document-annotation-hud {
   position: sticky;
-  top: 14px;
+  top: 12px;
   z-index: 120;
   display: flex;
   justify-content: center;
-  padding: 0 16px;
+  padding: 0 12px;
   margin-bottom: 16px;
   pointer-events: none;
 }
 
 .document-annotation-hud .document-annotation-toolbar {
   pointer-events: auto;
-  position: relative !important;
-  top: auto !important;
-  margin: 0 !important;
-  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.12) !important;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  max-width: min(1040px, 100%);
+  padding: 6px 10px;
+  border-radius: 18px;
+  border: 1px solid var(--line, #e2e4da);
+  background: rgba(255, 254, 250, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 26px rgba(0, 0, 0, 0.11);
+}
+
+:root[data-theme='dark'] .document-annotation-hud .document-annotation-toolbar {
+  background: rgba(29, 39, 33, 0.94);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.36);
 }
 
 .reading-sheet-scroll-container {
@@ -2676,16 +2691,8 @@ h3 {
 .graph-toolbar .segmented button {
   flex: 1 1 auto;
 }
-.document-annotation-toolbar {
-  background: var(--surface) !important;
-  max-width: 100%;
-  border-radius: 12px !important;
-}
 .document-annotation-toolbar > div {
   flex-wrap: wrap;
-}
-.document-annotation-hud {
-  padding: 0 12px;
 }
 .reader-mode-control {
   flex-wrap: wrap;
@@ -3044,39 +3051,83 @@ h3 {
   right: max(18px, env(safe-area-inset-right));
   z-index: 130;
   max-width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
-  padding: 4px 5px;
+  padding: 4px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: rgba(255, 254, 250, 0.94);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.11);
-  gap: 6px;
+  gap: 4px;
 }
 :root[data-theme='dark'] .reader-mode-actions.is-floating {
-  background: rgba(29, 39, 33, 0.92);
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  background: rgba(29, 39, 33, 0.94);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.36);
 }
 .reader-mode-actions.is-floating .button.small {
   border-radius: 999px;
-  min-height: 36px;
-  padding: 7px 13px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border-color: transparent;
 }
-.reader-mode-actions.is-floating .text-button {
-  padding: 0 8px;
-  min-height: 36px;
-  white-space: nowrap;
+.reader-mode-actions.is-floating .blank-page-toggle.secondary {
+  background: transparent;
 }
-.reading-main.has-floating-mode-actions .document-annotation-hud {
-  top: calc(max(12px, env(safe-area-inset-top)) + var(--floating-actions-height, 46px) + 10px);
+.reader-mode-actions.is-floating .blank-page-toggle.secondary:hover {
+  background: var(--soft);
 }
-@media (max-width: 600px) {
+.document-annotation-hud-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.document-annotation-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--line, #e2e4da);
+  margin: 0 2px;
+}
+.document-annotation-hud-actions .button.small {
+  min-height: 30px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  gap: 5px;
+}
+.document-annotation-hud-actions .fit-page-toggle {
+  background: var(--soft);
+  border-color: transparent;
+  color: var(--accent);
+}
+.document-annotation-hud-actions .blank-page-toggle.secondary {
+  background: transparent;
+  border-color: var(--line);
+}
+.document-annotation-hud-actions .blank-page-toggle:hover,
+.document-annotation-hud-actions .fit-page-toggle:hover {
+  background: var(--soft);
+}
+.document-annotation-hud-actions .annotate-button {
+  border-color: transparent;
+}
+.reader-mode-actions.is-floating .button:focus-visible,
+.document-annotation-hud-actions .button:focus-visible {
+  outline: 2px solid #8caa7c;
+  outline-offset: 1px;
+}
+@media (max-width: 680px) {
   .reader-mode-actions.is-floating {
     top: max(10px, env(safe-area-inset-top));
     right: max(12px, env(safe-area-inset-right));
     max-width: calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
-  .reading-main.has-floating-mode-actions .document-annotation-hud {
-    top: calc(max(10px, env(safe-area-inset-top)) + var(--floating-actions-height, 46px) + 10px);
+  .document-annotation-divider {
+    display: none;
+  }
+  .document-annotation-hud .document-annotation-toolbar {
+    border-radius: 14px;
+    padding: 8px 10px;
+    gap: 6px;
   }
 }

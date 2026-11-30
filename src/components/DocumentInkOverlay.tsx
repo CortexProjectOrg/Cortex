@@ -18,7 +18,12 @@ interface DocumentInkOverlayProps {
   contentVersion?: number;
   onChange?: (data: string) => void;
   containerRef?: React.RefObject<HTMLDivElement | null>;
-  renderToolbar?: (annotationControls: React.ReactNode) => React.ReactNode;
+  dockActionsInHud?: boolean;
+  renderHudActions?: (annotationControls: React.ReactNode) => React.ReactNode;
+  renderToolbar?: (
+    annotationControls: React.ReactNode,
+    options?: { dockedInHud: boolean }
+  ) => React.ReactNode;
   children?: React.ReactNode;
 }
 
@@ -28,6 +33,8 @@ export function DocumentInkOverlay({
   contentVersion = 3,
   onChange,
   containerRef,
+  dockActionsInHud = false,
+  renderHudActions,
   renderToolbar,
   children
 }: DocumentInkOverlayProps) {
@@ -335,10 +342,15 @@ export function DocumentInkOverlay({
   };
 
   if (children) {
+    const dockedInHud = Boolean(annotationMode && dockActionsInHud && renderHudActions);
     const annotationControls = (
       <>
         {annotationMode && (
-          <button type="button" className="text-button" onClick={() => setFitPage((v) => !v)}>
+          <button
+            type="button"
+            className="button small secondary fit-page-toggle"
+            onClick={() => setFitPage((v) => !v)}
+          >
             {fitPage ? 'Actual size' : 'Fit page'}
           </button>
         )}
@@ -361,7 +373,7 @@ export function DocumentInkOverlay({
         className={`document-ink-container ${annotationMode ? 'annotation-mode' : 'reading-mode'} ${legacyLayout ? 'legacy-layout' : 'current-layout'}`}
       >
         {renderToolbar ? (
-          renderToolbar(annotationControls)
+          renderToolbar(annotationControls, { dockedInHud })
         ) : (
           <div className="reader-mode-control">{annotationControls}</div>
         )}
@@ -386,6 +398,7 @@ export function DocumentInkOverlay({
             onRedo={handleRedo}
             hasContent={strokes.length > 0 || textAnnotations.length > 0}
             onClear={handleClear}
+            extraActions={dockedInHud ? renderHudActions?.(annotationControls) : undefined}
           />
         </div>
 

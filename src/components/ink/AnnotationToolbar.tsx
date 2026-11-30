@@ -1,3 +1,4 @@
+import type React from 'react';
 import {
   Eraser,
   Eye,
@@ -34,6 +35,7 @@ interface AnnotationToolbarProps {
   onRedo: () => void;
   hasContent: boolean;
   onClear: () => void;
+  extraActions?: React.ReactNode;
 }
 
 export function AnnotationToolbar({
@@ -54,26 +56,11 @@ export function AnnotationToolbar({
   canRedo,
   onRedo,
   hasContent,
-  onClear
+  onClear,
+  extraActions
 }: AnnotationToolbarProps) {
   return (
-    <div
-      className="document-annotation-toolbar"
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        background: 'rgba(255, 254, 250, 0.96)',
-        backdropFilter: 'blur(12px)',
-        border: '1px solid var(--line, #e2e4da)',
-        borderRadius: '30px',
-        padding: '6px 14px',
-        maxWidth: '780px',
-        boxShadow: '0 6px 28px rgba(0, 0, 0, 0.12)',
-        gap: '8px',
-        flexWrap: 'wrap'
-      }}
-    >
+    <div className="document-annotation-toolbar">
       {/* Tool Selector */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
         <button
@@ -166,14 +153,7 @@ export function AnnotationToolbar({
           </span>
         )}
 
-        <span
-          style={{
-            width: '1px',
-            height: '18px',
-            background: 'var(--line)',
-            margin: '0 4px'
-          }}
-        />
+        <span className="document-annotation-divider" aria-hidden="true" />
 
         {/* Color Palettes */}
         {(tool === 'pen' || tool === 'text') &&
@@ -304,6 +284,13 @@ export function AnnotationToolbar({
           </button>
         )}
       </div>
+
+      {extraActions && (
+        <div className="document-annotation-hud-actions">
+          <span className="document-annotation-divider" aria-hidden="true" />
+          {extraActions}
+        </div>
+      )}
     </div>
   );
 }

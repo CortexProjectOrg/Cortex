@@ -142,14 +142,12 @@ it('toggles from a lecture into the distraction-free blank notes page and persis
   expect(screen.getByRole('link', { name: 'Open lecture notes' })).toBeTruthy();
 });
 
-it('keeps Blank page and Annotate actions floating while scrolled and docks them back at the top', () => {
+it('keeps mode controls floating while scrolled and unifies them into the annotation HUD', () => {
   const { container } = openReader();
-  const readingMain = container.querySelector<HTMLElement>('.reading-main')!;
   const slot = container.querySelector<HTMLElement>('.reader-mode-actions-slot')!;
-  const actions = container.querySelector<HTMLElement>('.reader-mode-actions')!;
+  const getActions = () => container.querySelector<HTMLElement>('.reader-mode-actions');
 
   let slotTop = 88;
-  let pillHeight = 46;
   vi.spyOn(slot, 'getBoundingClientRect').mockImplementation(
     () =>
       ({
@@ -164,63 +162,54 @@ it('keeps Blank page and Annotate actions floating while scrolled and docks them
         toJSON: () => ({})
       }) as DOMRect
   );
-  vi.spyOn(actions, 'getBoundingClientRect').mockImplementation(
-    () =>
-      ({
-        top: 12,
-        bottom: 12 + pillHeight,
-        left: 720,
-        right: 930,
-        width: 210,
-        height: pillHeight,
-        x: 720,
-        y: 12,
-        toJSON: () => ({})
-      }) as DOMRect
-  );
 
-  expect(actions.classList.contains('is-floating')).toBe(false);
-  expect(readingMain.classList.contains('has-floating-mode-actions')).toBe(false);
+  expect(getActions()?.classList.contains('is-floating')).toBe(false);
 
   try {
-    // Scroll down past the top toolbar
+    // Scroll down past the top toolbar in reading mode -> compact top-right pill
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 320 });
     slotTop = -48;
     fireEvent.scroll(window);
 
-    expect(actions.classList.contains('is-floating')).toBe(true);
-    expect(readingMain.classList.contains('has-floating-mode-actions')).toBe(true);
-    expect(readingMain.style.getPropertyValue('--floating-actions-height')).toBe('46px');
+    expect(getActions()?.classList.contains('is-floating')).toBe(true);
     expect(slot.style.minHeight).toBe('39px');
-    expect(within(actions).getByRole('button', { name: 'Blank page' })).toBeTruthy();
-    expect(within(actions).getByRole('button', { name: 'Annotate' })).toBeTruthy();
+    expect(within(getActions()!).getByRole('button', { name: 'Blank page' })).toBeTruthy();
+    expect(within(getActions()!).getByRole('button', { name: 'Annotate' })).toBeTruthy();
 
-    // Toggle Annotate and Actual size / Fit page directly from the floating pill
-    pillHeight = 52;
-    fireEvent.click(within(actions).getByRole('button', { name: 'Annotate' }));
-    fireEvent(window, new Event('resize'));
-    const fitToggle = within(actions).getByRole('button', { name: 'Actual size' });
-    fireEvent.click(fitToggle);
-    expect(within(actions).getByRole('button', { name: 'Fit page' })).toBeTruthy();
-    expect(within(actions).getByRole('button', { name: 'Read' })).toBeTruthy();
-    expect(readingMain.style.getPropertyValue('--floating-actions-height')).toBe('52px');
+    // Entering Annotate while scrolled merges mode actions into the single annotation HUD
+    fireEvent.click(within(getActions()!).getByRole('button', { name: 'Annotate' }));
+    expect(getActions()).toBeNull();
+    const hudToolbar = container.querySelector<HTMLElement>('.document-annotation-toolbar')!;
+    const hudActions = within(hudToolbar)
+      .getByRole('button', { name: 'Read' })
+      .closest<HTMLElement>('.document-annotation-hud-actions')!;
+    expect(hudActions).toBeTruthy();
+    fireEvent.click(within(hudActions).getByRole('button', { name: 'Actual size' }));
+    expect(within(hudActions).getByRole('button', { name: 'Fit page' })).toBeTruthy();
 
-    // Opening Blank page hides floating mode while canvas is open and restores it on return
-    fireEvent.click(within(actions).getByRole('button', { name: 'Blank page' }));
+    // Opening Blank page hides the HUD while canvas is active and restores unified HUD on return
+    fireEvent.click(within(hudActions).getByRole('button', { name: 'Blank page' }));
     expect(container.querySelector('[aria-label="Blank notes canvas"]')).toBeTruthy();
-    expect(actions.classList.contains('is-floating')).toBe(false);
+    expect(container.querySelector('.document-annotation-hud-actions')).toBeNull();
 
     fireEvent.click(container.querySelector<HTMLElement>('.blank-canvas-back')!);
     expect(container.querySelector('[aria-label="Blank notes canvas"]')).toBeNull();
-    expect(actions.classList.contains('is-floating')).toBe(true);
+    expect(container.querySelector('.document-annotation-hud-actions')).toBeTruthy();
+
+    // Switching back to Read restores the compact Reading-mode floating pill
+    fireEvent.click(
+      within(container.querySelector<HTMLElement>('.document-annotation-hud-actions')!).getByRole('button', {
+        name: 'Read'
+      })
+    );
+    expect(getActions()?.classList.contains('is-floating')).toBe(true);
 
     // Scrolling back up returns controls cleanly into the static toolbar slot
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
     slotTop = 88;
     fireEvent.scroll(window);
 
-    expect(actions.classList.contains('is-floating')).toBe(false);
-    expect(readingMain.classList.contains('has-floating-mode-actions')).toBe(false);
+    expect(getActions()?.classList.contains('is-floating')).toBe(false);
     expect(slot.style.minHeight).toBe('');
   } finally {
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
