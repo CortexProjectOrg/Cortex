@@ -45,10 +45,10 @@ export const inkSchema = z.object({
   textAnnotations: z.array(annotationSchema).max(2000).default([]),
   visualization: z
     .object({
-      geometry: z.literal('academic-margin-v1'),
+      geometry: z.enum(['academic-margin-v1', 'single-column-v1']),
       canonicalWidth: z.number().positive().max(10_000),
       contentWidth: z.number().positive().max(10_000),
-      marginWidth: z.number().positive().max(10_000),
+      marginWidth: z.number().min(0).max(10_000),
       version: z.number().int().min(1).max(CURRENT_LECTURE_EDITION)
     })
     .optional(),

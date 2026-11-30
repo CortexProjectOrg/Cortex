@@ -16,11 +16,11 @@ import { BlankNoteCanvas } from './BlankNoteCanvas';
 import { DocumentInkOverlay } from './DocumentInkOverlay';
 import { MarkdownView } from './MarkdownView';
 import { LectureDagPanel } from './reader/LectureDagPanel';
-import { LectureMarginGutter } from './reader/LectureMarginGutter';
 import { PrimaryLiteraturePanel } from './reader/PrimaryLiteraturePanel';
 import { SystemsArchitecturePanel } from './reader/SystemsArchitecturePanel';
 import { TheoreticalCitationsPanel } from './reader/TheoreticalCitationsPanel';
 import { LectureWidget } from './reader/LectureWidget';
+import { useStickyModeActions } from './reader/useStickyModeActions';
 
 export function LectureReader() {
   const { topicId, lectureId } = useParams();
@@ -200,63 +200,87 @@ function LectureReaderContent() {
     [saveAttachedNotePatch]
   );
 
-  const renderToolbar = (annotationControls: React.ReactNode) => (
+  const stickyModeActions = useStickyModeActions({
+    disabled: blankPageOpen,
+    resetKey: `${lecture.id}-${version}-${readingCorrected ? 'readonly' : 'ink'}`
+  });
+
+  const renderModeButtons = (annotationControls: React.ReactNode) => (
     <>
-      <div className="reader-toolbar lecture-reader-toolbar">
-        <Link className="breadcrumb" to="/path">
-          <ArrowLeft size={14} /> Pack {lecture.packNumber} · Slot {lecture.packSlot}
-        </Link>
+      <button
+        type="button"
+        className={`button small ${hasBlankNotes ? 'soft' : 'secondary'} blank-page-toggle`}
+        aria-pressed={blankPageOpen}
+        title="Switch to blank canvas page (Shortcut: N)"
+        onClick={() => setBlankPageOpen(true)}
+      >
+        <StickyNote size={15} aria-hidden="true" />
+        <span>Blank page</span>
+      </button>
 
-        <div className="toolbar-actions">
-          {notebookNote && (
-            <Link className="text-link lecture-notes-link" to={`/notes/${notebookNote.id}`}>
-              Open lecture notes
-            </Link>
-          )}
-          <LectureProgressButtons id={lecture.id} />
-          <FavoriteButton id={lecture.id} title={lecture.title} />
-          <button
-            type="button"
-            className={`button small ${hasBlankNotes ? 'soft' : 'secondary'} blank-page-toggle`}
-            aria-pressed={blankPageOpen}
-            title="Switch to blank canvas page (Shortcut: N)"
-            onClick={() => setBlankPageOpen(true)}
-          >
-            <StickyNote size={15} aria-hidden="true" />
-            <span>Blank page</span>
-          </button>
-
-          {annotationControls}
-        </div>
-      </div>
-
-      {hasPriorEdition && (
-        <div className="reader-toolbar">
-          <span>{readingCorrected ? 'Corrected edition' : 'Saved annotation edition ' + inkVersion}</span>
-          <button
-            type="button"
-            className="button secondary small"
-            onClick={() => setShowCurrent(!showCurrent)}
-          >
-            {readingCorrected ? 'Return to saved annotations' : 'Read the corrected edition'}
-          </button>
-        </div>
-      )}
-      {historicalCorrection && (
-        <details className="reader-correction-banner">
-          <summary>Correction for this saved edition</summary>
-          <p>{historicalCorrection}</p>
-        </details>
-      )}
-      {!legacyLayout && /\bscratchpad\b/i.test(lecture.content.exercise) && (
-        <p className="reader-exercise-hint">
-          {readingCorrected
-            ? 'Return to your saved annotations to work through the exercise on the page.'
-            : 'Use Annotate to work through the exercise on the page.'}
-        </p>
-      )}
+      {annotationControls}
     </>
   );
+
+  const renderToolbar = (annotationControls: React.ReactNode, options?: { dockedInHud: boolean }) => {
+    const dockedInHud = Boolean(options?.dockedInHud);
+    return (
+      <>
+        <div className="reader-toolbar lecture-reader-toolbar">
+          <Link className="breadcrumb" to="/path">
+            <ArrowLeft size={14} /> Pack {lecture.packNumber} · Slot {lecture.packSlot}
+          </Link>
+
+          <div className="toolbar-actions">
+            {notebookNote && (
+              <Link className="text-link lecture-notes-link" to={`/notes/${notebookNote.id}`}>
+                Open lecture notes
+              </Link>
+            )}
+            <LectureProgressButtons id={lecture.id} />
+            <FavoriteButton id={lecture.id} title={lecture.title} />
+            <div
+              ref={stickyModeActions.slotRef}
+              className="reader-mode-actions-slot"
+              style={stickyModeActions.slotStyle}
+            >
+              {!dockedInHud && (
+                <div className={`reader-mode-actions${stickyModeActions.floating ? ' is-floating' : ''}`}>
+                  {renderModeButtons(annotationControls)}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {hasPriorEdition && (
+          <div className="reader-toolbar">
+            <span>{readingCorrected ? 'Corrected edition' : 'Saved annotation edition ' + inkVersion}</span>
+            <button
+              type="button"
+              className="button secondary small"
+              onClick={() => setShowCurrent(!showCurrent)}
+            >
+              {readingCorrected ? 'Return to saved annotations' : 'Read the corrected edition'}
+            </button>
+          </div>
+        )}
+        {historicalCorrection && (
+          <details className="reader-correction-banner">
+            <summary>Correction for this saved edition</summary>
+            <p>{historicalCorrection}</p>
+          </details>
+        )}
+        {!legacyLayout && /\bscratchpad\b/i.test(lecture.content.exercise) && (
+          <p className="reader-exercise-hint">
+            {readingCorrected
+              ? 'Return to your saved annotations to work through the exercise on the page.'
+              : 'Use Annotate to work through the exercise on the page.'}
+          </p>
+        )}
+      </>
+    );
+  };
 
   return (
     <>
@@ -268,9 +292,11 @@ function LectureReaderContent() {
             legacyLayout={legacyLayout}
             contentVersion={version}
             onChange={saveLectureInk}
+            dockActionsInHud={stickyModeActions.floating}
+            renderHudActions={renderModeButtons}
             renderToolbar={renderToolbar}
           >
-            {/* Column 1: Main Lecture Text & Derivations (640px invariant width) */}
+            {/* Main Lecture Text & Derivations */}
             <article
               className="article sheet-content-column"
               ref={articleRef}
@@ -503,9 +529,6 @@ function LectureReaderContent() {
                 )}
               </div>
             </article>
-
-            {/* Column 2: Dedicated Preserved Margin Column (240px invariant width) */}
-            <LectureMarginGutter legacyLayout={legacyLayout} />
           </LectureSheet>
         </div>
       </div>

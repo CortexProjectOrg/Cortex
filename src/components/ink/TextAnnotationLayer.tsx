@@ -55,8 +55,8 @@ export function TextAnnotationLayer({
     const x = Math.round((e.clientX - rect.left) * scaleX);
     const y = Math.round((e.clientY - rect.top) * scaleX);
 
-    // Keep draft within reasonable sheet bounds
-    const clampedX = Math.max(20, Math.min(x, sheetWidth - 220));
+    // Clamp draft horizontally so it stays within the sheet bounds
+    const clampedX = Math.max(20, Math.min(x, Math.max(20, sheetWidth - 290)));
     setNewDraft({ x: clampedX, y, text: '' });
   };
 
@@ -102,7 +102,7 @@ export function TextAnnotationLayer({
       {/* Existing saved text annotations */}
       {annotations.map((ann) => {
         const isEditing = editingId === ann.id;
-        const isMargin = ann.x >= 660;
+        const leftPercent = `${Math.max(0, Math.min(92, (ann.x / sheetWidth) * 100))}%`;
 
         if (isEditing) {
           return (
@@ -111,9 +111,9 @@ export function TextAnnotationLayer({
               className="text-annotation-editor active-edit"
               style={{
                 position: 'absolute',
-                left: `${ann.x}px`,
+                left: leftPercent,
                 top: `${ann.y}px`,
-                width: isMargin ? '210px' : '280px',
+                width: '280px',
                 background: 'var(--surface)',
                 border: '1.5px solid var(--accent, #3a5d49)',
                 borderRadius: '8px',
@@ -178,12 +178,12 @@ export function TextAnnotationLayer({
             className="text-annotation-card group"
             style={{
               position: 'absolute',
-              left: `${ann.x}px`,
+              left: leftPercent,
               top: `${ann.y}px`,
-              maxWidth: isMargin ? '220px' : '320px',
+              maxWidth: '320px',
               background: 'rgba(255, 254, 250, 0.96)',
               backdropFilter: 'blur(8px)',
-              border: `1px solid ${isMargin ? 'var(--line, #e2e4da)' : '#cbd5c0'}`,
+              border: '1px solid #cbd5c0',
               borderLeft: `3px solid ${ann.color || 'var(--accent, #3a5d49)'}`,
               borderRadius: '6px',
               padding: '6px 10px',
@@ -228,7 +228,7 @@ export function TextAnnotationLayer({
               }}
             >
               <span style={{ display: 'flex', alignItems: 'center', gap: '3px' }}>
-                <MessageSquareQuote size={10} /> {isMargin ? 'Margin Note' : 'Text Gloss'}
+                <MessageSquareQuote size={10} /> Text Gloss
               </span>
               <div style={{ display: 'flex', gap: '2px' }}>
                 <button
@@ -267,9 +267,9 @@ export function TextAnnotationLayer({
           className="text-annotation-editor active-new"
           style={{
             position: 'absolute',
-            left: `${newDraft.x}px`,
+            left: `${Math.max(0, Math.min(92, (newDraft.x / sheetWidth) * 100))}%`,
             top: `${newDraft.y}px`,
-            width: newDraft.x >= 660 ? '210px' : '280px',
+            width: '280px',
             background: 'var(--surface)',
             border: '2px solid var(--accent, #3a5d49)',
             borderRadius: '8px',
@@ -290,15 +290,11 @@ export function TextAnnotationLayer({
               textTransform: 'uppercase'
             }}
           >
-            {newDraft.x >= 660 ? 'Add Margin Note' : 'Add Page Note'}
+            Add Page Note
           </div>
           <textarea
             ref={draftInputRef}
-            placeholder={
-              newDraft.x >= 660
-                ? 'Type margin note, derivation, or formula...'
-                : 'Type note over paragraph...'
-            }
+            placeholder="Type note over paragraph..."
             value={newDraft.text}
             onChange={(e) => setNewDraft({ ...newDraft, text: e.target.value })}
             onKeyDown={(e) => {

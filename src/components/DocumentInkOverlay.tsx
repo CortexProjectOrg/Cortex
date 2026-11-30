@@ -1,6 +1,12 @@
 import { PenTool } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
-import { CANONICAL_PAGE_GEOMETRY, type InkStroke, renderStrokeToPath } from '../lib/ink';
+import {
+  CANONICAL_PAGE_GEOMETRY,
+  type InkStroke,
+  parseInkData,
+  renderStrokeToPath,
+  SHEET_PAGE_GEOMETRY
+} from '../lib/ink';
 import { AnnotationToolbar } from './ink/AnnotationToolbar';
 import { CanvasScrollControls } from './ink/CanvasScrollControls';
 import { TextAnnotationLayer } from './ink/TextAnnotationLayer';
@@ -12,7 +18,12 @@ interface DocumentInkOverlayProps {
   contentVersion?: number;
   onChange?: (data: string) => void;
   containerRef?: React.RefObject<HTMLDivElement | null>;
-  renderToolbar?: (annotationControls: React.ReactNode) => React.ReactNode;
+  dockActionsInHud?: boolean;
+  renderHudActions?: (annotationControls: React.ReactNode) => React.ReactNode;
+  renderToolbar?: (
+    annotationControls: React.ReactNode,
+    options?: { dockedInHud: boolean }
+  ) => React.ReactNode;
   children?: React.ReactNode;
 }
 
@@ -22,9 +33,27 @@ export function DocumentInkOverlay({
   contentVersion = 3,
   onChange,
   containerRef,
+  dockActionsInHud = false,
+  renderHudActions,
   renderToolbar,
   children
 }: DocumentInkOverlayProps) {
+  const savedInk = parseInkData(initialData);
+  const preserveMarginWidth =
+    savedInk &&
+    savedInk.visualization?.geometry === 'academic-margin-v1' &&
+    (savedInk.strokes.length > 0 || (savedInk.textAnnotations?.length ?? 0) > 0)
+      ? savedInk.width
+      : SHEET_PAGE_GEOMETRY.canonicalWidth;
+  const activeGeometry =
+    preserveMarginWidth === CANONICAL_PAGE_GEOMETRY.canonicalWidth
+      ? legacyLayout
+        ? CANONICAL_PAGE_GEOMETRY
+        : { ...CANONICAL_PAGE_GEOMETRY, version: contentVersion }
+      : legacyLayout
+        ? SHEET_PAGE_GEOMETRY
+        : { ...SHEET_PAGE_GEOMETRY, version: contentVersion };
+
   const [annotationMode, setAnnotationMode] = useState(false);
   const [fitPage, setFitPage] = useState(true);
   const [pageScale, setPageScale] = useState(1);
@@ -33,9 +62,7 @@ export function DocumentInkOverlay({
     const el = scrollRef.current;
     if (!el) return;
     const resize = () =>
-      setPageScale(
-        Math.min(1, Math.max(0.1, (el.clientWidth - 32) / CANONICAL_PAGE_GEOMETRY.canonicalWidth))
-      );
+      setPageScale(Math.min(1, Math.max(0.1, (el.clientWidth - 24) / SHEET_PAGE_GEOMETRY.canonicalWidth)));
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(el);
@@ -45,7 +72,7 @@ export function DocumentInkOverlay({
   const activeSheetRef = containerRef || internalSheetRef;
 
   const [dimensions, setDimensions] = useState({
-    width: CANONICAL_PAGE_GEOMETRY.canonicalWidth,
+    width: preserveMarginWidth,
     height: 1800
   });
 
@@ -81,11 +108,9 @@ export function DocumentInkOverlay({
   } = useInkState({
     initialData,
     onChange,
-    canonicalWidth: CANONICAL_PAGE_GEOMETRY.canonicalWidth,
+    canonicalWidth: preserveMarginWidth,
     height: dimensions.height,
-    visualization: legacyLayout
-      ? CANONICAL_PAGE_GEOMETRY
-      : { ...CANONICAL_PAGE_GEOMETRY, version: contentVersion }
+    visualization: activeGeometry
   });
 
   useEffect(() => {
@@ -96,7 +121,7 @@ export function DocumentInkOverlay({
     }
   }, [annotationMode, activeSheetRef]);
 
-  // Track sheet height while preserving invariant canonical 960px width
+  // Track sheet height while preserving single-column sheet geometry
   useEffect(() => {
     const el = activeSheetRef.current;
     if (!el) return;
@@ -104,7 +129,7 @@ export function DocumentInkOverlay({
     const updateDimensions = () => {
       if (activeSheetRef.current) {
         setDimensions({
-          width: CANONICAL_PAGE_GEOMETRY.canonicalWidth,
+          width: preserveMarginWidth,
           height: Math.max(activeSheetRef.current.scrollHeight, activeSheetRef.current.offsetHeight, 1200)
         });
       }
@@ -122,7 +147,7 @@ export function DocumentInkOverlay({
       window.removeEventListener('resize', updateDimensions);
       clearTimeout(timer);
     };
-  }, [activeSheetRef]);
+  }, [activeSheetRef, preserveMarginWidth]);
 
   // Freeze page scrolling in drawing mode so drawing with stylus, mouse, or touch is stable and precise.
   useEffect(() => {
@@ -192,7 +217,7 @@ export function DocumentInkOverlay({
 
     const svg = e.currentTarget;
     const rect = svg.getBoundingClientRect();
-    const scaleX = rect.width ? CANONICAL_PAGE_GEOMETRY.canonicalWidth / rect.width : 1;
+    const scaleX = rect.width ? preserveMarginWidth / rect.width : 1;
     const scaleY = rect.height ? dimensions.height / rect.height : 1;
     const x = (e.clientX - rect.left) * scaleX;
     const y = (e.clientY - rect.top) * scaleY;
@@ -224,7 +249,7 @@ export function DocumentInkOverlay({
 
     const svg = e.currentTarget;
     const rect = svg.getBoundingClientRect();
-    const scaleX = rect.width ? CANONICAL_PAGE_GEOMETRY.canonicalWidth / rect.width : 1;
+    const scaleX = rect.width ? preserveMarginWidth / rect.width : 1;
     const scaleY = rect.height ? dimensions.height / rect.height : 1;
     const x = (e.clientX - rect.left) * scaleX;
     const y = (e.clientY - rect.top) * scaleY;
@@ -267,7 +292,8 @@ export function DocumentInkOverlay({
     return (
       <svg
         className="document-ink-overlay-svg"
-        viewBox={`0 0 ${CANONICAL_PAGE_GEOMETRY.canonicalWidth} ${dimensions.height}`}
+        viewBox={`0 0 ${preserveMarginWidth} ${dimensions.height}`}
+        preserveAspectRatio="none"
         style={{
           position: 'absolute',
           top: 0,
@@ -316,10 +342,15 @@ export function DocumentInkOverlay({
   };
 
   if (children) {
+    const dockedInHud = Boolean(annotationMode && dockActionsInHud && renderHudActions);
     const annotationControls = (
       <>
         {annotationMode && (
-          <button type="button" className="text-button" onClick={() => setFitPage((v) => !v)}>
+          <button
+            type="button"
+            className="button small secondary fit-page-toggle"
+            onClick={() => setFitPage((v) => !v)}
+          >
             {fitPage ? 'Actual size' : 'Fit page'}
           </button>
         )}
@@ -342,7 +373,7 @@ export function DocumentInkOverlay({
         className={`document-ink-container ${annotationMode ? 'annotation-mode' : 'reading-mode'} ${legacyLayout ? 'legacy-layout' : 'current-layout'}`}
       >
         {renderToolbar ? (
-          renderToolbar(annotationControls)
+          renderToolbar(annotationControls, { dockedInHud })
         ) : (
           <div className="reader-mode-control">{annotationControls}</div>
         )}
@@ -367,10 +398,11 @@ export function DocumentInkOverlay({
             onRedo={handleRedo}
             hasContent={strokes.length > 0 || textAnnotations.length > 0}
             onClear={handleClear}
+            extraActions={dockedInHud ? renderHudActions?.(annotationControls) : undefined}
           />
         </div>
 
-        {/* Canonical Academic Reading Sheet container: preserves 960px geometry and margin notes */}
+        {/* Single-column reading sheet: consistent 850px geometry across modes */}
         <div className="reading-sheet-scroll-container" ref={scrollRef}>
           <div
             className="reading-sheet"
@@ -379,7 +411,7 @@ export function DocumentInkOverlay({
           >
             {children}
 
-            {/* Typed Text Annotations Layer (Page & Margin Notes) */}
+            {/* Typed Text Annotations Layer */}
             {visible && annotationMode && (
               <TextAnnotationLayer
                 annotations={textAnnotations}
@@ -388,7 +420,7 @@ export function DocumentInkOverlay({
                 onUpdateAnnotation={updateTextAnnotation}
                 onDeleteAnnotation={deleteTextAnnotation}
                 activeColor={penColor}
-                sheetWidth={CANONICAL_PAGE_GEOMETRY.canonicalWidth}
+                sheetWidth={preserveMarginWidth}
               />
             )}
 
