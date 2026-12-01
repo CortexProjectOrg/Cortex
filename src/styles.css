@@ -2376,6 +2376,10 @@ h3 {
   max-width: 100%;
   overflow-x: auto;
 }
+.article .katex-display {
+  overflow-y: hidden;
+  padding-block: 0.2em;
+}
 .markdown code,
 .markdown pre {
   background: var(--code-bg);
@@ -3130,4 +3134,176 @@ h3 {
     padding: 8px 10px;
     gap: 6px;
   }
+}
+
+/* ==========================================================================
+   LECTURE DEFINITION, THEOREM & COLLAPSIBLE PROOF CALLOUTS
+   ========================================================================== */
+
+:root {
+  --definition-accent: #2f5b43;
+  --definition-bg: rgba(58, 93, 73, 0.05);
+  --definition-badge-bg: #e4ede0;
+  --theorem-accent: #8c5c12;
+  --theorem-border: #d9a145;
+  --theorem-bg: rgba(223, 168, 76, 0.07);
+  --theorem-badge-bg: #f6ead2;
+}
+
+:root[data-theme='dark'] {
+  --definition-accent: #a8cda0;
+  --definition-bg: rgba(175, 206, 168, 0.06);
+  --definition-badge-bg: rgba(175, 206, 168, 0.16);
+  --theorem-accent: #e7bc6c;
+  --theorem-border: #cf9c43;
+  --theorem-bg: rgba(223, 168, 76, 0.08);
+  --theorem-badge-bg: rgba(223, 168, 76, 0.17);
+}
+
+.annotation-mode .reading-sheet {
+  --definition-accent: #2f5b43;
+  --definition-bg: rgba(58, 93, 73, 0.05);
+  --definition-badge-bg: #e4ede0;
+  --theorem-accent: #8c5c12;
+  --theorem-border: #d9a145;
+  --theorem-bg: rgba(223, 168, 76, 0.07);
+  --theorem-badge-bg: #f6ead2;
+}
+
+.math-callout {
+  margin: 18px 0 22px;
+  padding: 15px 18px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-left-width: 3.5px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.math-callout-definition {
+  border-left-color: var(--definition-accent);
+  background: linear-gradient(to right, var(--definition-bg), var(--surface) 45%);
+}
+
+.math-callout-theorem {
+  border-left-color: var(--theorem-border);
+  background: linear-gradient(to right, var(--theorem-bg), var(--surface) 45%);
+}
+
+.math-callout-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 10px;
+  margin-bottom: 10px;
+}
+
+.math-callout-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.math-callout-badge-definition {
+  background: var(--definition-badge-bg);
+  color: var(--definition-accent);
+}
+
+.math-callout-badge-theorem {
+  background: var(--theorem-badge-bg);
+  color: var(--theorem-accent);
+}
+
+.math-callout-title {
+  font-family: var(--serif);
+  font-size: 16.5px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.math-callout-body > :first-child {
+  margin-top: 0;
+}
+
+.math-callout-body > :last-child {
+  margin-bottom: 0;
+}
+
+.math-proof-disclosure {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.math-proof-summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 13px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--theorem-accent);
+  user-select: none;
+  transition: background 0.15s ease;
+}
+
+.math-proof-summary::-webkit-details-marker {
+  display: none;
+}
+
+.math-proof-summary:hover {
+  background: var(--theorem-bg);
+}
+
+.math-proof-summary::after {
+  content: 'Show proof';
+  margin-left: auto;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.math-proof-disclosure[open] > .math-proof-summary::after {
+  content: 'Hide proof';
+}
+
+.math-proof-disclosure[open] > .math-proof-summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.math-proof-chevron {
+  transition: transform 0.16s ease;
+  flex-shrink: 0;
+}
+
+.math-proof-disclosure[open] > .math-proof-summary .math-proof-chevron {
+  transform: rotate(90deg);
+}
+
+.math-proof-body {
+  padding: 13px 16px 14px;
+  font-size: 14.5px;
+  line-height: 1.72;
+  border-left: 2px solid var(--theorem-border);
+  margin: 0;
+}
+
+.math-proof-body > :first-child {
+  margin-top: 0;
+}
+
+.math-proof-body > :last-child {
+  margin-bottom: 0;
 }

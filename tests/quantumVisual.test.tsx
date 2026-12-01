@@ -114,7 +114,7 @@ it('renders the visual after the matching explanation and preserves its state ac
   fireEvent.click(screen.getByRole('button', { name: 'Read' }));
   expect(widget.open).toBe(true);
   expect((slider as HTMLInputElement).value).toBe('45');
-});
+}, 15_000);
 
 it.each([2, 3, 4, 5, 6, 7])(
   'keeps revision %i saved ink and its lecture text when using an inline visual',

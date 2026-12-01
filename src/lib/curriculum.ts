@@ -290,6 +290,7 @@ import { CLASSICAL_COMPLEXITY_PACK } from './classicalComplexityLessons';
 import { COMPUTATIONAL_MATH } from './computationalMathLessons';
 import { CURRICULUM_REVISIONS } from './curriculumRevisions';
 import { reviseLecture } from './curriculumEditionSeven';
+import { reviseLectureEditionEight } from './curriculumEditionEight';
 import { DEVICE_PHYSICS } from './devicePhysicsLessons';
 import { ERROR_CORRECTION } from './errorCorrectionLessons';
 import { FOUNDATION_LESSONS } from './foundationLessons';
@@ -480,8 +481,10 @@ const REVISION_SIX_LECTURES = [
   ...NEW_PACKS.flatMap(({ lectures }) => lectures)
 ];
 
+export const REVISION_SEVEN_LECTURES = REVISION_SIX_LECTURES.map(reviseLecture);
+
 export function getAllLectures(): Lecture[] {
-  return REVISION_SIX_LECTURES.map(reviseLecture);
+  return REVISION_SEVEN_LECTURES.map(reviseLectureEditionEight);
 }
 
 export const ALL_LECTURES = getAllLectures();
@@ -538,7 +541,8 @@ const ORIGINAL_CATALOG = {
 const PREVIOUS_CATALOGS = new Map([
   [4, readerCatalog(REVISION_FOUR_LECTURES, REVISION_FOUR_TOPICS)],
   [5, readerCatalog(REVISION_FIVE_LECTURES, REVISION_FIVE_TOPICS)],
-  [6, readerCatalog(REVISION_SIX_LECTURES, TOPICS)]
+  [6, readerCatalog(REVISION_SIX_LECTURES, TOPICS)],
+  [7, readerCatalog(REVISION_SEVEN_LECTURES, TOPICS)]
 ]);
 const CURRENT_CATALOG = { lectures: ALL_LECTURES, topics: TOPICS, byId: LECTURE_MAP };
 
