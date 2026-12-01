@@ -154,4 +154,41 @@ Following text.
       expect(html).toContain('katex');
     });
   });
+
+  describe('Definition, Theorem, and Collapsible Proof Blocks', () => {
+    it('renders Definition and Theorem components with KaTeX titles and collapsed-by-default Proofs', () => {
+      const source = String.raw`### Core structure
+
+:::definition{title="Normalizer of $\mathcal{P}_n$"}
+The Clifford group consists of unitaries mapping $\mathcal{P}_n$ to itself under conjugation.
+:::
+
+:::theorem{title="Conjugation preserves commutation on $\mathcal{P}_n$"}
+If $U$ is unitary and $P, Q \in \mathcal{P}_n$, then $U P U^\dagger$ and $U Q U^\dagger$ satisfy the same commutation relation as $P$ and $Q$.
+
+:::proof
+Let $PQ = (-1)^s QP$ with $s \in \{0,1\}$. Multiplying on the left by $U$ and on the right by $U^\dagger$ gives
+
+$$
+(UPU^\dagger)(UQU^\dagger) = U(PQ)U^\dagger = (-1)^s U(QP)U^\dagger = (-1)^s (UQU^\dagger)(UPU^\dagger).
+$$
+
+Hence the conjugated operators commute if and only if $P$ and $Q$ commute. $\square$
+:::
+:::`;
+
+      const html = renderToString(React.createElement(MarkdownView, { source }));
+      expect(html).toContain('class="math-callout math-callout-definition"');
+      expect(html).toContain('class="math-callout math-callout-theorem"');
+      expect(html).toContain('aria-label="Definition"');
+      expect(html).toContain('aria-label="Theorem"');
+      expect(html).toContain('class="math-proof-disclosure"');
+      expect(html).toContain('class="math-proof-summary"');
+      expect(html).toContain('class="katex"');
+      expect(html).toContain('class="katex-display"');
+      expect(html).not.toMatch(/katex-error|<merror>|:::/);
+      // Proof disclosure must be collapsed by default (no open attribute).
+      expect(html).not.toMatch(/<details[^>]*\bopen(?:=|>|\s)/);
+    });
+  });
 });

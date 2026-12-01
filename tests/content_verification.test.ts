@@ -1,6 +1,17 @@
+import React from 'react';
+import { renderToString } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { MarkdownView } from '../src/components/MarkdownView';
 import { documents } from '../src/lib/content';
-import { ALL_LECTURES, LECTURE_MAP, MASTERY_PACKS, TOPICS } from '../src/lib/curriculum';
+import {
+  ALL_LECTURES,
+  LECTURE_MAP,
+  MASTERY_PACKS,
+  REVISION_SEVEN_LECTURES,
+  TOPICS,
+  getLectureEdition
+} from '../src/lib/curriculum';
+import { CURRENT_LECTURE_EDITION } from '../shared/ink';
 
 describe('Curriculum structure and rendering inputs', () => {
   it('validates all 108 lectures have required theory and worked-example fields', () => {
@@ -132,4 +143,66 @@ describe('Curriculum structure and rendering inputs', () => {
       });
     });
   });
+
+  it('validates Edition 8 structural Definition, Theorem, and Proof fence balance across all 108 lectures', () => {
+    expect(CURRENT_LECTURE_EDITION).toBe(8);
+    expect(REVISION_SEVEN_LECTURES.length).toBe(108);
+    const rev7Sample = getLectureEdition(ALL_LECTURES[0], 7);
+    expect(rev7Sample.version).toBe(7);
+    expect(rev7Sample.lecture.content.theory).toBe(REVISION_SEVEN_LECTURES[0].content.theory);
+
+    for (const lec of ALL_LECTURES) {
+      const theory = lec.content.theory;
+      const defs = (theory.match(/^:::definition\b/gm) || []).length;
+      const thms = (theory.match(/^:::theorem\b/gm) || []).length;
+      const prfs = (theory.match(/^:::proof\b/gm) || []).length;
+
+      expect(defs, `${lec.id} must include at least 1 :::definition block`).toBeGreaterThanOrEqual(1);
+      expect(thms, `${lec.id} must include at least 1 :::theorem block`).toBeGreaterThanOrEqual(1);
+      expect(prfs, `${lec.id} every :::theorem must pair with a :::proof block`).toBe(thms);
+      expect(theory, `${lec.id} proofs should conclude with \\square`).toContain('\\square');
+
+      const stack: string[] = [];
+      for (const rawLine of theory.split('\n')) {
+        const line = rawLine.trim();
+        const openMatch = /^:::(definition|theorem|proof)\b/.exec(line);
+        if (openMatch) {
+          if (openMatch[1] === 'proof') {
+            expect(stack[stack.length - 1], `${lec.id} :::proof must sit inside :::theorem`).toBe('theorem');
+          } else {
+            expect(stack.length, `${lec.id} unexpected nested block before closing`).toBe(0);
+          }
+          stack.push(openMatch[1]);
+        } else if (line === ':::') {
+          expect(stack.length, `${lec.id} stray closing :::`).toBeGreaterThan(0);
+          stack.pop();
+        }
+      }
+      expect(stack, `${lec.id} unclosed math block fence`).toEqual([]);
+    }
+  });
+
+  const lectureSlices = Array.from({ length: 9 }, (_, i) => ({
+    label: `L${String(i * 12 + 1).padStart(2, '0')}-L${String((i + 1) * 12).padStart(2, '0')}`,
+    lectures: ALL_LECTURES.slice(i * 12, (i + 1) * 12)
+  }));
+
+  it.each(lectureSlices)(
+    'renders Definition, Theorem, and collapsed-by-default Proof HTML cleanly for $label',
+    ({ lectures }) => {
+      for (const lec of lectures) {
+        const html = renderToString(React.createElement(MarkdownView, { source: lec.content.theory }));
+        expect(html, `${lec.id} failed to render definition block`).toContain('math-callout-definition');
+        expect(html, `${lec.id} failed to render theorem block`).toContain('math-callout-theorem');
+        expect(html, `${lec.id} failed to render proof disclosure`).toContain('math-proof-disclosure');
+        expect(html, `${lec.id} proof disclosure must default collapsed (no open attribute)`).not.toMatch(
+          /<details[^>]*\bopen(?:=|>|\s)/i
+        );
+        expect(html, `${lec.id} contains raw fence markers`).not.toContain(':::');
+        expect(html, `${lec.id} contains KaTeX error output`).not.toMatch(/katex-error|<merror>/);
+        expect(html, `${lec.id} contains unrendered display math $$`).not.toMatch(/\$\$[\s\S]*?\$\$/);
+      }
+    },
+    30_000
+  );
 });

@@ -62,6 +62,9 @@ it('creates the attached note on the first annotation through the main toolbar',
 
   fireEvent.click(annotate);
   expect(within(toolbar).getByRole('button', { name: 'Read' })).toBeTruthy();
+  for (const proof of container.querySelectorAll('details.math-proof-disclosure')) {
+    expect((proof as HTMLDetailsElement).open).toBe(false);
+  }
   expect(workspace.data.notes).toHaveLength(0);
   fireEvent.click(screen.getByTitle('Text note'));
   fireEvent.click(container.querySelector('.text-annotation-layer')!, { clientX: 100, clientY: 120 });

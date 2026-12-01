@@ -10,6 +10,8 @@ import remarkMath from 'remark-math';
 import type { StudyDocument } from '../lib/content';
 import { resolvePaperUrls } from '../lib/paperUtils';
 import { usePdfViewer } from '../lib/pdfViewerContext';
+import { normalizeMathBlockFences, remarkMathBlocks } from '../lib/remarkMathBlocks';
+import { DefinitionBlock, ProofDisclosure, ProofSummary, TheoremBlock } from './reader/MathBlockCards';
 
 interface MarkdownViewProps {
   source: string;
@@ -27,9 +29,17 @@ declare module 'hast' {
   }
 }
 
-function MarkdownDiv({ node, ...props }: ComponentPropsWithoutRef<'div'> & ExtraProps) {
+type MarkdownDivProps = ComponentPropsWithoutRef<'div'> &
+  ExtraProps & {
+    'data-math-block'?: string;
+  };
+
+function MarkdownDiv({ node, 'data-math-block': mathBlock, children, ...props }: MarkdownDivProps) {
   const insertion = node?.data?.markdownInsertion;
-  return insertion ? insertion.content : <div {...props} />;
+  if (insertion) return insertion.content;
+  if (mathBlock === 'definition') return <DefinitionBlock>{children}</DefinitionBlock>;
+  if (mathBlock === 'theorem') return <TheoremBlock>{children}</TheoremBlock>;
+  return <div {...props}>{children}</div>;
 }
 
 function headingLevel(node: RootContent) {
@@ -80,16 +90,57 @@ export function MarkdownView({
   insertions
 }: MarkdownViewProps) {
   const { openPaper } = usePdfViewer();
+  const normalizedSource = normalizeMathBlockFences(source);
   const rehypePlugins: NonNullable<Options['rehypePlugins']> = [rehypeSlug, rehypeKatex];
   if (insertions?.length) rehypePlugins.push([rehypeInsertSections, insertions]);
 
   return (
     <div className={`markdown ${className}`}>
       <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath]}
+        remarkPlugins={[remarkGfm, remarkMath, remarkMathBlocks]}
         rehypePlugins={rehypePlugins}
         components={{
-          ...(insertions?.length ? { div: MarkdownDiv } : {}),
+          div: MarkdownDiv,
+          details({
+            node: _node,
+            className: detailClass,
+            'data-math-proof': isProof,
+            open,
+            children,
+            ...rest
+          }: ComponentPropsWithoutRef<'details'> & ExtraProps & { 'data-math-proof'?: string }) {
+            if (isProof === 'true') {
+              return (
+                <ProofDisclosure className={detailClass} {...rest}>
+                  {children}
+                </ProofDisclosure>
+              );
+            }
+            return (
+              <details className={detailClass} open={open} {...rest}>
+                {children}
+              </details>
+            );
+          },
+          summary({
+            node: _node,
+            className: summaryClass,
+            children,
+            ...rest
+          }: ComponentPropsWithoutRef<'summary'> & ExtraProps) {
+            if (typeof summaryClass === 'string' && summaryClass.includes('math-proof-summary')) {
+              return (
+                <ProofSummary className={summaryClass} {...rest}>
+                  {children}
+                </ProofSummary>
+              );
+            }
+            return (
+              <summary className={summaryClass} {...rest}>
+                {children}
+              </summary>
+            );
+          },
           img({ src, alt }) {
             return allowImages ? <img src={src} alt={alt || ''} /> : <span>{alt || 'Image omitted'}</span>;
           },
@@ -184,7 +235,7 @@ export function MarkdownView({
           }
         }}
       >
-        {source}
+        {normalizedSource}
       </ReactMarkdown>
     </div>
   );
