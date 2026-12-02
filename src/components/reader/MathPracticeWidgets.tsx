@@ -9,6 +9,7 @@ import {
   WidgetValues,
   type WidgetSpec
 } from './WidgetParts';
+import { BarSpectrumSvg } from './WidgetSvgPrimitives';
 
 function InverseWidget() {
   const [modulus, setModulus] = useState(5);
@@ -38,6 +39,17 @@ function InverseWidget() {
         />
       </div>
       <figure>
+        <BarSpectrumSvg
+          label={`Modular products ${factor} times n modulo ${modulus}`}
+          max={Math.max(1, modulus - 1)}
+          bars={row.map((result, n) => ({
+            label: `${factor}×${n}`,
+            value: result,
+            display: String(result),
+            secondary: result === 1,
+            muted: result === 0 && n !== 0
+          }))}
+        />
         <ol className="widget-tiles" aria-label="Products by residue, starting with zero">
           {row.map((result, n) => (
             <li key={n} className={result === 1 ? 'widget-tile widget-tile-marked' : 'widget-tile'}>

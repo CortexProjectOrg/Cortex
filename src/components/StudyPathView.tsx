@@ -6,6 +6,7 @@ import { ALL_LECTURES, FOUR_HOUR_MASTERY_PATH, LECTURE_MAP } from '../lib/curric
 import { lectureRoute } from '../lib/model';
 import { useWorkspace } from '../lib/workspace';
 import { FavoriteButton } from './ui/StudyControls';
+import { StudyPathRoadmapSvg } from './StudyOverviewVisuals';
 
 const PACKS_PER_PAGE = 9;
 
@@ -95,6 +96,12 @@ export function StudyPathView() {
           )}
         </div>
       )}
+      <StudyPathRoadmapSvg
+        completedIds={new Set(data.completedLectures)}
+        currentPackNumber={currentPackNumber}
+        packsPerPage={PACKS_PER_PAGE}
+        onSelectPack={(_, pageIdx) => setPackPage(pageIdx, true)}
+      />
       <div className="pack-grid">
         {visiblePacks.map((pack) => {
           const count = pack.lectureIds.filter((id) => data.completedLectures.includes(id)).length;

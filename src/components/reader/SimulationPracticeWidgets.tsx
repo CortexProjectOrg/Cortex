@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { WidgetRange, WidgetSelect, WidgetValues, type WidgetSpec } from './WidgetParts';
+import { CurvePlotSvg, MatrixGridSvg } from './WidgetSvgPrimitives';
 
 const paulis = ['I', 'X', 'Y', 'Z'].map((symbol) => [symbol, symbol] as const);
 
@@ -43,6 +44,16 @@ function CommutationWidget() {
         />
       </div>
       <figure>
+        <MatrixGridSvg
+          label={`Site commutation table for ${leftFirst}${leftSecond} and ${rightFirst}${rightSecond}`}
+          colHeaders={['Left', 'Right', 'Sign', 'Relation']}
+          rows={pairs.map(([left, right], index) => [
+            { text: left, tone: left === 'I' ? 'none' : 'primary' },
+            { text: right, tone: right === 'I' ? 'none' : 'primary' },
+            { text: negative[index] ? '−1' : '+1', tone: negative[index] ? 'secondary' : 'primary' },
+            { text: negative[index] ? 'Anti' : 'Commute', tone: negative[index] ? 'secondary' : 'none' }
+          ])}
+        />
         <ul className="widget-tiles" aria-label="Local commutation signs">
           {pairs.map(([left, right], index) => (
             <li key={index} className={'widget-tile' + (negative[index] ? ' widget-tile-marked' : '')}>
@@ -173,6 +184,38 @@ function BayesianAllocationWidget() {
         onChange={setHitsB}
       />
       <figure>
+        <CurvePlotSvg
+          label="Stage-2 standard error curve across shot splits between cliques A and B"
+          xLabel="Shots on clique A"
+          yLabel="Stage-2 SE"
+          xMin={50}
+          xMax={stage2Budget - 50}
+          yMin={0}
+          yMax={0.08}
+          xTicks={[
+            [100, '100'],
+            [400, '400'],
+            [700, '700']
+          ]}
+          yTicks={[
+            [0.02, '0.02'],
+            [0.04, '0.04'],
+            [0.06, '0.06']
+          ]}
+          series={[
+            {
+              points: Array.from({ length: 29 }, (_, idx) => {
+                const nA = 50 + idx * 25;
+                return [nA, Math.sqrt(varPostA / nA + varPostB / (stage2Budget - nA))] as const;
+              })
+            }
+          ]}
+          marker={{
+            x: Math.min(stage2Budget - 50, Math.max(50, shotsA)),
+            y: seAdaptive,
+            text: `Neyman (${shotsA}/${shotsB})`
+          }}
+        />
         <ul className="widget-tiles" aria-label="Stage-2 Neyman allocation of 800 independent shots">
           <li className="widget-tile">
             <span>Clique A · σ̂ₐ = {sigmaA.toFixed(3)}</span>
@@ -217,6 +260,39 @@ function ShotBudgetWidget() {
         onChange={setFirst}
       />
       <figure>
+        <CurvePlotSvg
+          label="Combined standard error versus shots allocated to estimate A"
+          xLabel="Shots on A (out of 120)"
+          yLabel="Standard error"
+          xMin={10}
+          xMax={110}
+          yMin={0.2}
+          yMax={0.65}
+          xTicks={[
+            [20, '20'],
+            [40, '40*'],
+            [60, '60'],
+            [100, '100']
+          ]}
+          yTicks={[
+            [0.27, '0.27'],
+            [0.4, '0.40'],
+            [0.6, '0.60']
+          ]}
+          series={[
+            {
+              points: Array.from({ length: 21 }, (_, idx) => {
+                const nA = 10 + idx * 5;
+                return [nA, Math.sqrt(1 / nA + 4 / (120 - nA))] as const;
+              })
+            }
+          ]}
+          marker={{
+            x: first,
+            y: standardError,
+            text: `SE ${standardError.toFixed(3)}`
+          }}
+        />
         <ul className="widget-tiles" aria-label="Allocation of 120 shots">
           <li className="widget-tile">
             <span>A · σ = 1</span>

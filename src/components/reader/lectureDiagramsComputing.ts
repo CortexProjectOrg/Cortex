@@ -1,18 +1,21 @@
-import { diagram, view } from './DiagramWidget';
+import { diagram, view, visualView } from './DiagramWidget';
+import { butterfly4Svg, residualBarsSvg } from './diagramGraphics';
 
 export const COMPUTING_DIAGRAMS = {
   'L86-conditioning-linear-solves': diagram(
     'Compare residual and solution error',
-    view(
+    visualView(
       'Well-conditioned system',
       'For the identity matrix, the two error norms agree.',
+      residualBarsSvg(1, 1, 'Well-conditioned identity system where error and residual agree'),
       ['Matrix diagonal', '1', '1'],
       ['Solution error norm', '1'],
       ['Residual norm', '1']
     ),
-    view(
+    visualView(
       'Ill-conditioned system',
       'The second coordinate can be wrong by one while its equation nearly holds.',
+      residualBarsSvg(1, 1e-6, 'Ill-conditioned system where solution error is 1 while residual is 10^-6'),
       ['Matrix diagonal', '1', '10⁻⁶'],
       ['Solution error norm', '1'],
       ['Residual norm', '10⁻⁶']
@@ -35,16 +38,18 @@ export const COMPUTING_DIAGRAMS = {
   ),
   'L88-dft-fast-fourier-transform': diagram(
     'Split and merge four samples',
-    view(
+    visualView(
       'Input (1, 0, −1, 0)',
       'Only the even-indexed samples contribute, so the equal coefficients at k = 1 and 3 are real.',
+      butterfly4Svg(['0', '2', '0', '2'], 'Four-point butterfly signal flow for real cosine input'),
       ['Even samples and DFT', '(1, −1)', '→', '(0, 2)'],
       ['Odd samples and DFT', '(0, 0)', '→', '(0, 0)'],
       ['Full DFT', '(0, 2, 0, 2)']
     ),
-    view(
+    visualView(
       'Shift input by one index',
       'Now the odd transform carries the signal. Its root-of-unity factors give opposite imaginary signs.',
+      butterfly4Svg(['0', '−2i', '0', '2i'], 'Four-point butterfly signal flow for shifted input'),
       ['Even samples and DFT', '(0, 0)', '→', '(0, 0)'],
       ['Odd samples and DFT', '(1, −1)', '→', '(0, 2)'],
       ['Full DFT', '(0, −2i, 0, 2i)']

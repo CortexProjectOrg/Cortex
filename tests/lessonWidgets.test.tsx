@@ -98,7 +98,10 @@ it('assigns one or two visuals to every catalog lecture and renders them through
 });
 
 it('switches examples and restores the original example when navigating or resetting', () => {
-  const { rerender } = open('L60-qudit-algebra-mixed-dimension-registers');
+  const { rerender } = open(
+    'L60-qudit-algebra-mixed-dimension-registers',
+    'Explore: Shift by two around a qudit'
+  );
   const select = screen.getByRole('combobox', { name: 'Example' });
   expect(value('Steps to return')).toBe('3');
   fireEvent.change(select, { target: { value: '1' } });
@@ -334,6 +337,7 @@ it('tracks purity and invariant marginals in L13 and two-stage Bayesian allocati
     'L59-batched-cuda-covariance-offload'
   ]) {
     expect(lectureVisualPlacements(id, false, CURRENT_LECTURE_EDITION)).toEqual([
+      { kind: 'practice', section: 'workedExample', afterHeading: undefined },
       { kind: 'diagram', section: 'workedExample', afterHeading: undefined }
     ]);
   }

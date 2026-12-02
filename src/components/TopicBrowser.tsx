@@ -7,6 +7,7 @@ import { lectureRoute } from '../lib/model';
 import { discoverTopics, getTopicSubfield, SUBFIELDS } from '../lib/topicDiscovery';
 import { useWorkspace } from '../lib/workspace';
 import { SubfieldIcon } from './SubfieldIcon';
+import { TopicSubfieldOverviewSvg } from './StudyOverviewVisuals';
 
 export function TopicBrowser() {
   const { data } = useWorkspace();
@@ -97,6 +98,11 @@ export function TopicBrowser() {
           </button>
         ))}
       </div>
+
+      <TopicSubfieldOverviewSvg
+        completedIds={new Set(data.completedLectures)}
+        selectedFieldId={selectedField?.id}
+      />
 
       <div className="topic-results-heading">
         <p role="status">

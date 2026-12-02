@@ -1,17 +1,20 @@
-import { diagram, view } from './DiagramWidget';
+import { diagram, view, visualView } from './DiagramWidget';
+import { swapCircuitSvg, tableauStateSvg } from './diagramGraphics';
 
 export const CIRCUIT_DIAGRAMS = {
   'L25-clifford-circuit-synthesis': diagram(
     'Track a SWAP through three CNOTs',
-    view(
+    visualView(
       'Input 01',
       'Each CNOT changes only its target, using the current control bit.',
+      swapCircuitSvg('01'),
       ['Bits after each gate', '01', '→', '01', '→', '11', '→', '10'],
       ['Gate order', '1 controls 2', '2 controls 1', '1 controls 2']
     ),
-    view(
+    visualView(
       'Input 10',
       'The same construction swaps this input in the opposite direction. Its action is linear on superpositions.',
+      swapCircuitSvg('10'),
       ['Bits after each gate', '10', '→', '11', '→', '01', '→', '01'],
       ['Gate order', '1 controls 2', '2 controls 1', '1 controls 2']
     )
@@ -48,16 +51,18 @@ export const CIRCUIT_DIAGRAMS = {
   ),
   'L28-aaronson-gottesman-tableaux': diagram(
     'Read a one-qubit tableau',
-    view(
+    visualView(
       'State |0⟩',
       'Each row records a sign and x and z bits. The destabilizer anticommutes with its paired stabilizer.',
+      tableauStateSvg('+', 'Aaronson-Gottesman tableau for state zero'),
       ['Row columns', 'Sign', 'x', 'z'],
       ['Destabilizer X', '+', '1', '0'],
       ['Stabilizer Z', '+', '0', '1']
     ),
-    view(
+    visualView(
       'State |1⟩',
       'Both states use the same x and z bits. The sign of the stabilizer distinguishes them.',
+      tableauStateSvg('−', 'Aaronson-Gottesman tableau for state one'),
       ['Row columns', 'Sign', 'x', 'z'],
       ['Destabilizer X', '+', '1', '0'],
       ['Stabilizer −Z', '−', '0', '1']
