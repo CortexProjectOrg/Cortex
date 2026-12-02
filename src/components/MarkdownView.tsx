@@ -2,7 +2,7 @@ import { ArrowUpRight, FileText } from 'lucide-react';
 import type { Element, Root, RootContent } from 'hast';
 import { memo, useMemo, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import ReactMarkdown, { type ExtraProps, type Options } from 'react-markdown';
-import { Link } from 'react-router-dom';
+import { Link, useInRouterContext } from 'react-router-dom';
 import rehypeKatex from 'rehype-katex';
 import rehypeSlug from 'rehype-slug';
 import remarkGfm from 'remark-gfm';
@@ -10,6 +10,7 @@ import remarkMath from 'remark-math';
 import type { StudyDocument } from '../lib/content';
 import { resolvePaperUrls } from '../lib/paperUtils';
 import { usePdfViewer } from '../lib/pdfViewerContext';
+import { remarkLectureLinks } from '../lib/remarkLectureLinks';
 import { normalizeMathBlockFences, remarkMathBlocks } from '../lib/remarkMathBlocks';
 import { DefinitionBlock, ProofDisclosure, ProofSummary, TheoremBlock } from './reader/MathBlockCards';
 
@@ -82,7 +83,28 @@ function rehypeInsertSections(insertions: readonly MarkdownInsertion[]) {
   };
 }
 
-const REMARK_PLUGINS: NonNullable<Options['remarkPlugins']> = [remarkGfm, remarkMath, remarkMathBlocks];
+const REMARK_PLUGINS: NonNullable<Options['remarkPlugins']> = [
+  remarkGfm,
+  remarkMath,
+  remarkMathBlocks,
+  remarkLectureLinks
+];
+
+function InternalAnchor({ to, title, children }: { to: string; title?: string; children?: ReactNode }) {
+  const inRouter = useInRouterContext();
+  if (inRouter) {
+    return (
+      <Link to={to} title={title}>
+        {children}
+      </Link>
+    );
+  }
+  return (
+    <a href={to} title={title}>
+      {children}
+    </a>
+  );
+}
 
 export const MarkdownView = memo(function MarkdownView({
   source,
@@ -145,7 +167,7 @@ export const MarkdownView = memo(function MarkdownView({
       img({ src, alt }) {
         return allowImages ? <img src={src} alt={alt || ''} /> : <span>{alt || 'Image omitted'}</span>;
       },
-      a({ href = '', children }) {
+      a({ href = '', title, children }) {
         const target = doc?.links[href];
         if (target?.kind === 'unavailable') {
           return (
@@ -155,12 +177,17 @@ export const MarkdownView = memo(function MarkdownView({
           );
         }
         if (target && ['document', 'notes', 'path', 'progress'].includes(target.kind)) {
-          return <Link to={target.href}>{children}</Link>;
+          return (
+            <InternalAnchor to={target.href} title={title}>
+              {children}
+            </InternalAnchor>
+          );
         }
         if (href.startsWith('#')) {
           return (
             <a
               href={href}
+              title={title}
               onClick={(event) => {
                 event.preventDefault();
                 document
@@ -173,12 +200,19 @@ export const MarkdownView = memo(function MarkdownView({
           );
         }
         const url = target?.href ?? href;
+        if (url.startsWith('/')) {
+          return (
+            <InternalAnchor to={url} title={title}>
+              {children}
+            </InternalAnchor>
+          );
+        }
         if (/^https?:/.test(url)) {
           const paper = resolvePaperUrls(url, undefined, String(children));
           if (paper) {
             return (
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                <a href={url} target="_blank" rel="noreferrer">
+                <a href={url} title={title} target="_blank" rel="noreferrer">
                   {children}
                   <ArrowUpRight className="external-mark" size={12} aria-hidden="true" />
                 </a>
@@ -213,13 +247,17 @@ export const MarkdownView = memo(function MarkdownView({
           }
 
           return (
-            <a href={url} target="_blank" rel="noreferrer">
+            <a href={url} title={title} target="_blank" rel="noreferrer">
               {children}
               <ArrowUpRight className="external-mark" size={12} aria-hidden="true" />
             </a>
           );
         }
-        return <a href={url}>{children}</a>;
+        return (
+          <a href={url} title={title}>
+            {children}
+          </a>
+        );
       },
       table({ children }) {
         return (

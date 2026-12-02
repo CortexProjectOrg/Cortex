@@ -190,5 +190,46 @@ Hence the conjugated operators commute if and only if $P$ and $Q$ commute. $\squ
       // Proof disclosure must be collapsed by default (no open attribute).
       expect(html).not.toMatch(/<details[^>]*\bopen(?:=|>|\s)/);
     });
+
+    it('links lecture references (L21, Lecture 4, Lectures 9 and 10) inside proofs without altering code or math', () => {
+      const source = [
+        ':::theorem Sample Theorem',
+        'See Lecture 4 and Lectures 9 and 10.',
+        '',
+        ':::proof',
+        'As proved in L21 (and L11–L12), keep `L21` in code and $L_{21}$ in math unlinked. $\\square$',
+        ':::',
+        ':::'
+      ].join('\n');
+
+      const html = renderToString(React.createElement(MarkdownView, { source }));
+      expect(html).toContain('href="/topics/clifford-operations/L21-clifford-group-definition"');
+      expect(html).toContain('href="/topics/linear-algebra/L04-vector-spaces-finite-fields"');
+      expect(html).toContain('href="/topics/linear-algebra/L09-complex-inner-products-hilbert"');
+      expect(html).toContain('href="/topics/quantum-essentials/L10-one-qubit-states-measurement"');
+      expect(html).toContain('href="/topics/quantum-essentials/L11-unitary-operators-quantum-gates"');
+      expect(html).toContain('href="/topics/quantum-essentials/L12-multi-qubit-systems-entanglement"');
+      expect(html).toContain('<code>L21</code>');
+      expect(html).not.toMatch(/<a[^>]*><code>L21<\/code><\/a>/);
+      expect(html).not.toMatch(/katex-error|<merror>/);
+    });
+
+    it('links L21 in L23 proofs and ensures cited lemmas are present in L04, L05, L06, L09, L21, L23', () => {
+      const l23 = ALL_LECTURES.find((l) => l.id === 'L23-symplectic-clifford-isomorphism')!;
+      const l23Html = renderToString(React.createElement(MarkdownView, { source: l23.content.theory }));
+      expect(l23Html).toContain('href="/topics/clifford-operations/L21-clifford-group-definition"');
+
+      for (const [id, phrase] of [
+        ['L04-vector-spaces-finite-fields', 'Lemma: Nullspace Basis Invariance'],
+        ['L05-linear-maps-matrices', 'Lemma: Matrix Rank Dimension Bound'],
+        ['L06-bilinear-symplectic-forms', 'Lemma: Symplectic Orthogonal Complement Dimension'],
+        ['L09-complex-inner-products-hilbert', 'Lemma: Finite-Dimensional Hermitian Spectral Theorem'],
+        ['L21-clifford-group-definition', 'Lemma: Pauli-Conjugation Equivalence Up to Global Phase'],
+        ['L23-symplectic-clifford-isomorphism', 'Lemma: Symplectic Matrix–Frame Bijection']
+      ] as const) {
+        const lec = ALL_LECTURES.find((l) => l.id === id)!;
+        expect(lec.content.theory).toContain(phrase);
+      }
+    });
   });
 });
