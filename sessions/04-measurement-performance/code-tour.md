@@ -99,6 +99,6 @@ A bitwise XOR updates a word containing up to 64 trajectories. Total time also i
 ## Questions to Consider
 
 - Why is column-packing (shots along bits) more cache-efficient for sampling than row-packing (qubits along bits)?
-- How do O(n) local tableau gate updates and the O(n²) worst case for tableau measurement contribute to the cost of one reference trajectory?
+- How do $O(n)$ local tableau gate updates and the $O(n^2)$ worst case for tableau measurement contribute to the cost of one reference trajectory?
 
 Record your timing benchmarks and execution graphs in [your personal notes](../../notes/04-measurement-performance.md).

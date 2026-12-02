@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { documentMap } from '../../lib/content';
+import { documentMap, documents } from '../../lib/content';
 import { makeNote } from '../../lib/model';
 import { useWorkspace } from '../../lib/workspace';
 import { useMediaQuery } from '../ui/useMediaQuery';
@@ -49,6 +49,9 @@ export function ReferenceReader() {
   const params = useParams();
   const id = params['*'] ?? '';
   const doc = documentMap.get(id);
+  const docIndex = doc ? documents.findIndex((item) => item.id === doc.id) : -1;
+  const prevDoc = docIndex > 0 ? documents[docIndex - 1] : undefined;
+  const nextDoc = docIndex >= 0 && docIndex < documents.length - 1 ? documents[docIndex + 1] : undefined;
   const location = useLocation();
   const { data, update } = useWorkspace();
   const [notesOpen, setNotesOpen] = useState(false);
@@ -193,18 +196,62 @@ export function ReferenceReader() {
 
           <MarkdownView doc={doc} source={doc.body.replace(/^#\s+[^\n]+\n/, '')} />
 
-          <div className="reader-pagination" style={{ marginTop: '40px' }}>
-            <button
-              type="button"
-              className={join('button', read ? 'soft' : 'secondary')}
-              onClick={toggleRead}
-            >
-              {read ? <CheckCheck size={17} /> : <Check size={17} />}
-              {read ? 'Marked as read' : 'Mark as read'}
-            </button>
-            <Link className="button primary" to="/library">
-              Back to Reference Library <ArrowRight size={16} />
-            </Link>
+          <div className="reader-pagination reference-pagination" style={{ marginTop: '40px' }}>
+            {prevDoc ? (
+              <Link
+                title={prevDoc.title}
+                aria-label={`Previous guide: ${prevDoc.title}`}
+                className="button secondary reader-page-link"
+                to={`/read/${prevDoc.id}`}
+              >
+                <ArrowLeft size={16} />
+                <span className="reader-page-link-text">
+                  <span className="reader-page-link-kicker">
+                    Previous guide · {docIndex}/{documents.length}
+                  </span>
+                  <span className="reader-page-link-title">{prevDoc.title}</span>
+                </span>
+              </Link>
+            ) : (
+              <Link className="button secondary" to="/library">
+                <ArrowLeft size={16} /> Reference Library
+              </Link>
+            )}
+            <div className="reference-pagination-center">
+              <button
+                type="button"
+                className={join('button', read ? 'soft' : 'secondary')}
+                onClick={toggleRead}
+              >
+                {read ? <CheckCheck size={17} /> : <Check size={17} />}
+                {read ? 'Marked as read' : 'Mark as read'}
+              </button>
+              {prevDoc && nextDoc && (
+                <Link className="text-link" to="/library">
+                  All {documents.length} guides
+                </Link>
+              )}
+            </div>
+            {nextDoc ? (
+              <Link
+                title={nextDoc.title}
+                aria-label={`Next guide: ${nextDoc.title}`}
+                className="button primary reader-page-link is-next"
+                to={`/read/${nextDoc.id}`}
+              >
+                <span className="reader-page-link-text">
+                  <span className="reader-page-link-kicker">
+                    Next guide · {docIndex + 2}/{documents.length}
+                  </span>
+                  <span className="reader-page-link-title">{nextDoc.title}</span>
+                </span>
+                <ArrowRight size={16} />
+              </Link>
+            ) : (
+              <Link className="button primary" to="/library">
+                Back to Reference Library <ArrowRight size={16} />
+              </Link>
+            )}
           </div>
         </article>
       </div>

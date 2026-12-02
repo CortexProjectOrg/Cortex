@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, Clock3, StickyNote } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { CURRENT_LECTURE_EDITION } from '../../shared/ink';
 import { ALL_LECTURES, getLectureEdition, LECTURE_MAP, LEGACY_LECTURE_MAP } from '../lib/curriculum';
 import { formatStudyTime } from '../lib/studyTime';
@@ -56,7 +56,6 @@ function ReadOnlyLectureSheet({ children, renderToolbar }: React.ComponentProps<
 function LectureReaderContent() {
   const { lectureId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
-  const navigate = useNavigate();
   const { data, update } = useWorkspace();
   const { openPaper } = usePdfViewer();
 
@@ -95,14 +94,20 @@ function LectureReaderContent() {
   const currentEdition = version === CURRENT_LECTURE_EDITION;
   const LectureSheet = readingCorrected ? ReadOnlyLectureSheet : DocumentInkOverlay;
   const historicalCorrection = retainedLectureCorrection(lecture.lectureNumber, version);
-  const visuals = lectureVisualPlacements(lecture.id, originalContent, version);
-  const visualInsertions = (section: LectureVisualSection) =>
-    visuals
-      .filter((placement) => placement.section === section)
-      .map(({ kind, afterHeading }) => ({
-        afterHeading,
-        content: <LectureWidget lectureId={lecture.id} kind={kind} edition={version} />
-      }));
+  const { theory: theoryInsertions, workedExample: workedExampleInsertions } = useMemo(() => {
+    const visuals = lectureVisualPlacements(lecture.id, originalContent, version);
+    const forSection = (section: LectureVisualSection) =>
+      visuals
+        .filter((placement) => placement.section === section)
+        .map(({ kind, afterHeading }) => ({
+          afterHeading,
+          content: <LectureWidget lectureId={lecture.id} kind={kind} edition={version} />
+        }));
+    return {
+      theory: forSection('theory'),
+      workedExample: forSection('workedExample')
+    };
+  }, [lecture.id, originalContent, version]);
   const topic = catalog.topics.find((t) => t.id === lecture.topicId) || catalog.topics[0];
   const dag = useMemo(
     () =>
@@ -228,7 +233,8 @@ function LectureReaderContent() {
       <>
         <div className="reader-toolbar lecture-reader-toolbar">
           <Link className="breadcrumb" to="/path">
-            <ArrowLeft size={14} /> Pack {lecture.packNumber} · Slot {lecture.packSlot}
+            <ArrowLeft size={14} /> Pack {lecture.packNumber} · Slot {lecture.packSlot} · Lecture{' '}
+            {lecture.lectureNumber}/{ALL_LECTURES.length}
           </Link>
 
           <div className="toolbar-actions">
@@ -417,9 +423,9 @@ function LectureReaderContent() {
                 <h2 style={{ fontFamily: 'var(--serif)', fontSize: '24px', marginBottom: '12px' }}>
                   {legacyLayout ? '1. Motivation & Mathematical Invariants' : 'Overview'}
                 </h2>
-                <p style={{ fontSize: '15px', lineHeight: '1.8', color: 'var(--ink)' }}>
-                  {lecture.content.motivation}
-                </p>
+                <div className="lecture-overview">
+                  <MarkdownView source={lecture.content.motivation} />
+                </div>
               </section>
 
               {/* Section 2: Mathematical Theory & Derivation */}
@@ -427,7 +433,7 @@ function LectureReaderContent() {
                 <h2 style={{ fontFamily: 'var(--serif)', fontSize: '24px', marginBottom: '16px' }}>
                   {legacyLayout ? '2. Theory & Formal Derivations' : 'Theory'}
                 </h2>
-                <MarkdownView source={lecture.content.theory} insertions={visualInsertions('theory')} />
+                <MarkdownView source={lecture.content.theory} insertions={theoryInsertions} />
               </section>
 
               {/* Section 3: Worked Example */}
@@ -443,10 +449,7 @@ function LectureReaderContent() {
                 <h2 style={{ fontFamily: 'var(--serif)', fontSize: '22px', marginBottom: '14px' }}>
                   {legacyLayout ? '3. Step-by-Step Worked Example' : 'Worked example'}
                 </h2>
-                <MarkdownView
-                  source={lecture.content.workedExample}
-                  insertions={visualInsertions('workedExample')}
-                />
+                <MarkdownView source={lecture.content.workedExample} insertions={workedExampleInsertions} />
               </section>
 
               {/* Section 4: Canonical Systems Architecture */}
@@ -469,7 +472,7 @@ function LectureReaderContent() {
               <section
                 style={{
                   background: 'var(--surface)',
-                  border: '1px solid #d9decb',
+                  border: '1px solid var(--line)',
                   borderRadius: '9px',
                   padding: '24px',
                   marginBottom: '40px'
@@ -500,11 +503,18 @@ function LectureReaderContent() {
               <div className="reader-pagination">
                 {prevLecture ? (
                   <Link
-                    title={prevLecture.title}
-                    className="button secondary"
+                    title={`L${String(prevLecture.lectureNumber).padStart(2, '0')} · ${prevLecture.title}`}
+                    aria-label={`Previous lecture: L${String(prevLecture.lectureNumber).padStart(2, '0')} ${prevLecture.title}`}
+                    className="button secondary reader-page-link"
                     to={lectureRoute(prevLecture.topicId, prevLecture.id)}
                   >
-                    <ArrowLeft size={16} /> Previous lecture
+                    <ArrowLeft size={16} />
+                    <span className="reader-page-link-text">
+                      <span className="reader-page-link-kicker">
+                        Previous lecture · L{String(prevLecture.lectureNumber).padStart(2, '0')}
+                      </span>
+                      <span className="reader-page-link-title">{prevLecture.title}</span>
+                    </span>
                   </Link>
                 ) : (
                   <span />
@@ -513,15 +523,20 @@ function LectureReaderContent() {
                 <LectureProgressButtons id={lecture.id} completionOnly />
 
                 {nextLecture ? (
-                  <button
-                    type="button"
-                    className="button primary"
-                    onClick={() => {
-                      navigate(lectureRoute(nextLecture.topicId, nextLecture.id));
-                    }}
+                  <Link
+                    title={`L${String(nextLecture.lectureNumber).padStart(2, '0')} · ${nextLecture.title}`}
+                    aria-label={`Next lecture: L${String(nextLecture.lectureNumber).padStart(2, '0')} ${nextLecture.title}`}
+                    className="button primary reader-page-link is-next"
+                    to={lectureRoute(nextLecture.topicId, nextLecture.id)}
                   >
-                    Next lecture <ArrowRight size={16} />
-                  </button>
+                    <span className="reader-page-link-text">
+                      <span className="reader-page-link-kicker">
+                        Next lecture · L{String(nextLecture.lectureNumber).padStart(2, '0')}
+                      </span>
+                      <span className="reader-page-link-title">{nextLecture.title}</span>
+                    </span>
+                    <ArrowRight size={16} />
+                  </Link>
                 ) : (
                   <Link className="button primary" to="/path">
                     Study path <ArrowRight size={16} />

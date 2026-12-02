@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALL_LECTURES, LECTURE_MAP, MASTERY_PACKS, TOPICS } from '../src/lib/curriculum';
+import { ALL_LECTURES, getLectureEdition, LECTURE_MAP, MASTERY_PACKS, TOPICS } from '../src/lib/curriculum';
 
 describe('Curriculum Structure & Academic Invariants', () => {
   it('defines focused topics with sequential numbering', () => {
@@ -94,5 +94,90 @@ describe('Curriculum Structure & Academic Invariants', () => {
         expect(paper.relevantSections).toBeTruthy();
       });
     });
+  });
+
+  it('keeps Edition 8 callouts self-contained with balanced math and no prerequisite leaks', () => {
+    const byNum = new Map(ALL_LECTURES.map((l) => [l.lectureNumber, l]));
+    const closureCache = new Map<string, Set<string>>();
+    const getPrereqClosure = (id: string): Set<string> => {
+      const cached = closureCache.get(id);
+      if (cached) return cached;
+      const visited = new Set<string>();
+      const stack = [...(LECTURE_MAP.get(id)?.prerequisites ?? [])];
+      while (stack.length) {
+        const cur = stack.pop()!;
+        if (visited.has(cur)) continue;
+        visited.add(cur);
+        for (const next of LECTURE_MAP.get(cur)?.prerequisites ?? []) stack.push(next);
+      }
+      closureCache.set(id, visited);
+      return visited;
+    };
+
+    const unescapedSingleDollarCount = (text: string): number => {
+      const withoutCode = text.replace(/```[\s\S]*?```/g, '').replace(/`[^`]*`/g, '');
+      const withoutDisplay = withoutCode.replace(/\$\$[\s\S]*?\$\$/g, '');
+      let count = 0;
+      for (let i = 0; i < withoutDisplay.length; i++) {
+        if (withoutDisplay[i] === '$' && withoutDisplay[i - 1] !== '\\') count++;
+      }
+      return count;
+    };
+
+    const leaks: string[] = [];
+    const unicodeMathIssues: string[] = [];
+    const unicodeSubSupRe = /[₀₁₂₃₄₅₆₇₈₉⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ⁺⁻]/;
+    const refRe = /\bL(\d{2})\b/g;
+
+    ALL_LECTURES.forEach((base) => {
+      const { lecture } = getLectureEdition(base, 8);
+      const fields = [
+        lecture.question,
+        lecture.content.motivation,
+        lecture.content.theory,
+        lecture.content.workedExample,
+        lecture.content.codeWalkthrough,
+        lecture.content.exercise
+      ];
+      fields.forEach((text) => {
+        expect(unescapedSingleDollarCount(text) % 2, `Unbalanced $ in ${lecture.id}`).toBe(0);
+      });
+
+      [
+        ['motivation', lecture.content.motivation],
+        ['theory', lecture.content.theory],
+        ['workedExample', lecture.content.workedExample],
+        ['exercise', lecture.content.exercise]
+      ].forEach(([section, text]) => {
+        if (unicodeSubSupRe.test(text)) {
+          unicodeMathIssues.push(`${lecture.id}.${section}`);
+        }
+      });
+
+      const closure = getPrereqClosure(lecture.id);
+      const stack: string[] = [];
+      for (const line of lecture.content.theory.split(/\r?\n/)) {
+        const open = /^\s*:::\s*(theorem|definition|proof)\b/.exec(line);
+        if (open) {
+          stack.push(open[1]);
+          continue;
+        }
+        if (/^\s*:::\s*$/.test(line) && stack.length > 0) {
+          stack.pop();
+          continue;
+        }
+        if (stack.length > 0) {
+          for (const match of line.matchAll(refRe)) {
+            const target = byNum.get(Number(match[1]));
+            if (!target || (target.id !== lecture.id && !closure.has(target.id))) {
+              leaks.push(`${lecture.id} (${stack.join('>')}): ${match[0]}`);
+            }
+          }
+        }
+      }
+    });
+
+    expect(unicodeMathIssues).toEqual([]);
+    expect(leaks).toEqual([]);
   });
 });

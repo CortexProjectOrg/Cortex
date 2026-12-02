@@ -33,6 +33,7 @@ import { PaperStudySessionProvider } from './lib/paperStudySession';
 import { SUBFIELDS } from './lib/topicDiscovery';
 import { usePdfViewer } from './lib/pdfViewerContext';
 import { useWorkspace } from './lib/workspace';
+import { SettingsModal } from './components/SettingsModal';
 
 const Dashboard = lazy(() => import('./components/Dashboard').then((m) => ({ default: m.Dashboard })));
 const TopicBrowser = lazy(() =>
@@ -61,9 +62,6 @@ const PaperStudyResult = lazy(() =>
 );
 const NotebookView = lazy(() =>
   import('./components/NotebookView').then((m) => ({ default: m.NotebookView }))
-);
-const SettingsModal = lazy(() =>
-  import('./components/SettingsModal').then((m) => ({ default: m.SettingsModal }))
 );
 const SearchModal = lazy(() => import('./components/SearchModal').then((m) => ({ default: m.SearchModal })));
 const ReferenceReader = lazy(() =>

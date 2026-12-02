@@ -38,17 +38,19 @@ export function PdfViewerProvider({ children }: { children: ReactNode }) {
   );
 }
 
+const FALLBACK_PDF_VIEWER: PdfViewerContextValue = {
+  activePaper: null,
+  openPaper: () => {},
+  closePaper: () => {},
+  viewerMode: 'modal',
+  setViewerMode: () => {}
+};
+
 export function usePdfViewer(): PdfViewerContextValue {
   const ctx = useContext(PdfViewerContext);
   if (!ctx) {
     // Safe no-op fallback when rendered outside provider in isolated unit tests
-    return {
-      activePaper: null,
-      openPaper: () => {},
-      closePaper: () => {},
-      viewerMode: 'modal',
-      setViewerMode: () => {}
-    };
+    return FALLBACK_PDF_VIEWER;
   }
   return ctx;
 }

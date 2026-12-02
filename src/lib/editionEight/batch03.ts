@@ -416,7 +416,7 @@ We establish both correctness of the sampled joint distribution and the explicit
 
 **Step 2 (Inductive step over gates and measurements).** Assume inductively that after step $t-1$, the classical simulator holds a valid tableau representing the exact conditional post-measurement state $|\psi_{t-1}\rangle$ conditioned on all prior measurement outcomes $(b_1, \dots, b_r)$.
 - If operation $t$ is an elementary Clifford gate $G \in \{H_a, S_a, \mathrm{CNOT}_{a \to b}\}$, applying the $2n$ row updates of L29 yields a valid tableau for $G |\psi_{t-1}\rangle$ in $O(n)$ bit operations.
-- If operation $t$ is a single-qubit $Z_a$ measurement (an arbitrary $n$-qubit Pauli measurement $P$ reduces to $Z_1$ by conjugating with at most $O(n)$ local Cliffords and $\mathrm{CNOT}$s as in Step 1 of L25, then undoing those gates afterward), the measurement algorithm of L30 performs:
+- If operation $t$ is a single-qubit $Z_a$ measurement (an arbitrary $n$-qubit Pauli measurement $P$ reduces to single-qubit $Z_1$ by conjugating with at most $O(n)$ local Cliffords ($H$, $S$) and $\mathrm{CNOT}$s using the conjugation rules of L22 and L29, then undoing those gates afterward), the measurement algorithm of L30 performs:
   1. Scan column $x_a$ across the $n$ stabilizer rows in $O(n)$ time.
   2. In Case 1 (random), find pivot $p$, multiply at most $2n-2$ rows of length $2n+1$ bits using L19 phase arithmetic ($O(n)$ bit operations per row multiplication, totaling $O(n^2)$ bit operations), draw one unbiased random bit $b$, and update $D_p, S_p$ to the exact conditional post-measurement tableau with exact probability $1/2$.
   3. In Case 2 (deterministic), multiply at most $n$ stabilizer rows of length $2n+1$ into the scratch row in $O(n^2)$ bit operations to output the exact deterministic outcome $b$ with probability $1$ while keeping the tableau unchanged.
@@ -552,7 +552,7 @@ Let $|\psi_{\text{ref}}\rangle$ be a noiseless stabilizer reference state at cir
 
 ### 2. Deferring Gate Conjugation
 
-Wait-until-measurement deferral lets us track $P(F_t)$ through arbitrary Clifford gates by conjugating $F_t$ using only the unsigned binary symplectic rules of L23 and L29 (discarding phase bits, because global phases cannot shift Born probabilities!). At a Pauli fault $E_t$, we simply XOR its label into $F_t$.
+Wait-until-measurement deferral lets us track $P(F_t)$ through arbitrary Clifford gates by conjugating $F_t$ using only the unsigned binary symplectic rules of L22 and L29 (discarding phase bits, because global phases cannot shift Born probabilities!). At a Pauli fault $E_t$, we simply XOR its label into $F_t$.
 
 :::theorem Exactness of Pauli Frame Propagation Under Noisy Clifford Circuits
 
@@ -566,7 +566,7 @@ Then the resulting shot sample $(b_1, \dots, b_m)$ follows the exact Born distri
 
 We maintain the invariant that before step $t$, conditioned on sampled faults and outcomes $(b_1, \dots, b_{k-1})$, the true noisy shot state equals $P(F_t) |\psi_{\text{ref}, t}\rangle$ up to global phase. At $t = 0$, $F_0 = 0$ satisfies $I|\psi_{\text{ref},0}\rangle = |\psi_{\text{ref},0}\rangle$.
 
-**1. Pauli faults and Clifford gates.** Inserting a sampled Pauli fault $E_t$ transforms $P(F)|\psi_{\text{ref}}\rangle \mapsto E_t P(F) |\psi_{\text{ref}}\rangle \propto P(F \oplus e(E_t)) |\psi_{\text{ref}}\rangle$, preserving the invariant. Applying a Clifford gate $G$ yields $G P(F) |\psi_{\text{ref}}\rangle = (G P(F) G^\dagger) G |\psi_{\text{ref}}\rangle \propto P(\Phi(G)(F)) |\psi_{\text{ref}}'\rangle$ by L21/L23.
+**1. Pauli faults and Clifford gates.** Inserting a sampled Pauli fault $E_t$ transforms $P(F)|\psi_{\text{ref}}\rangle \mapsto E_t P(F) |\psi_{\text{ref}}\rangle \propto P(F \oplus e(E_t)) |\psi_{\text{ref}}\rangle$, preserving the invariant. Applying an elementary Clifford gate $G$ yields $G P(F) |\psi_{\text{ref}}\rangle = (G P(F) G^\dagger) G |\psi_{\text{ref}}\rangle \propto P(\Phi(G)(F)) |\psi_{\text{ref}}'\rangle$ by the normalizer property (L21) and binary tableau conjugation (L29).
 
 **2. Deterministic measurement.** Before $Z_a$, the shot state is $P(F) |\psi_{\text{ref}}\rangle$. Because $P(F) Z_a P(F)^\dagger = (-1)^{x_{F, a}} Z_a$ (L18), we have
 

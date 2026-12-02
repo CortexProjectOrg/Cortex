@@ -264,7 +264,7 @@ $$
 \frac{1}{N} \sum_{k=0}^{N-1} X_k \omega_N^{-jk} = \sum_{\ell=0}^{N-1} x_\ell \left( \frac{1}{N} \sum_{k=0}^{N-1} \omega_N^{k(\ell - j)} \right) = \sum_{\ell=0}^{N-1} x_\ell \, \delta_{\ell j} = x_j.
 $$
 
-Setting $V_{kj} = \omega_N^{kj}/\sqrt{N}$ gives $(V^\ast V)_{mn} = \frac{1}{N} \sum_{k=0}^{N-1} \omega_N^{-km} \omega_N^{kn} = \delta_{mn}$, so $V^\ast V = I_N$ and $V$ is unitary (L09, L11). $\square$
+Setting $V_{kj} = \omega_N^{kj}/\sqrt{N}$ gives $(V^\ast V)_{mn} = \frac{1}{N} \sum_{k=0}^{N-1} \omega_N^{-km} \omega_N^{kn} = \delta_{mn}$, so $V^\ast V = I_N$ and $V$ is a unitary isometry on $\mathbb{C}^N$ with orthonormal columns (L09). $\square$
 
 :::
 
