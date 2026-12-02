@@ -116,6 +116,7 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dismissedError, setDismissedError] = useState<string | null>(null);
   const compact = useMediaQuery('(max-width: 1100px)');
   const navigationRef = useRef<HTMLElement>(null);
   useDrawerFocus(navigationRef, compact && menuOpen, () => setMenuOpen(false));
@@ -135,6 +136,10 @@ export default function App() {
     typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches
   );
   const [toast, setToast] = useState('');
+
+  useEffect(() => {
+    if (!error) setDismissedError(null);
+  }, [error]);
 
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
@@ -388,11 +393,17 @@ export default function App() {
             </div>
           </header>
 
-          {error && (
+          {error && dismissedError !== error && (
             <div className="status-banner" role="alert">
-              {error}
-              <button className="text-button" onClick={() => setSettingsOpen(true)}>
-                Backups
+              <span>{error}</span>
+              <button
+                type="button"
+                className="icon-button status-banner-dismiss"
+                aria-label="Dismiss notification"
+                title="Dismiss"
+                onClick={() => setDismissedError(error)}
+              >
+                <X size={16} />
               </button>
             </div>
           )}
