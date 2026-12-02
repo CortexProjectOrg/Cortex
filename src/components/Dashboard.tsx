@@ -17,6 +17,7 @@ import { studyLists } from '../lib/studyDashboard';
 import { usePaperStudySession } from '../lib/paperStudySession';
 import { StudyRow } from './ui/StudyRow';
 import { FavoriteButton } from './ui/StudyControls';
+import { DashboardStudyVisual } from './StudyOverviewVisuals';
 const labels = {
   started: 'In progress',
   completed: 'Recently completed',
@@ -138,6 +139,10 @@ export function Dashboard() {
           {active ? 'Resume paper' : 'Study a paper'}
         </Link>
       </nav>
+      <DashboardStudyVisual
+        completedIds={new Set(data.completedLectures)}
+        inProgressIds={new Set(Object.keys(data.lectureProgress))}
+      />
       {order
         .filter((id) => !hidden.includes(id))
         .map((id) => {

@@ -4,6 +4,7 @@ import { analyzePaper, describePaperAnalysisError, MAX_PAPER_TEXT, readPaperFile
 import { buildPaperPlan, MAX_PAPER_TREE_BYTES, type PaperPlan } from '../lib/paperPlan';
 import { usePaperStudySession, type EvidenceStatus } from '../lib/paperStudySession';
 import { Link, useNavigate } from 'react-router-dom';
+import { PaperPipelineSvg } from './StudyOverviewVisuals';
 import './paperPlanner.css';
 
 interface PendingProposal {
@@ -125,6 +126,7 @@ export function PaperPlanner() {
           />
         </label>
       </div>
+      <PaperPipelineSvg />
       <form onSubmit={generate} className="paper-form">
         <fieldset disabled={busy || reading} aria-label="Build a prerequisite tree">
           <div className="paper-input-grid">

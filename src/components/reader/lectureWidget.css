@@ -342,7 +342,138 @@
 .widget-plot-line {
   fill: none;
   stroke: var(--accent);
+  stroke-width: 2.5;
+}
+.widget-plot-line-secondary {
+  fill: none;
+  stroke: #b0782a;
+  stroke-width: 2.5;
+}
+.lesson-widget svg text.visual-sub {
+  font:
+    12.5px system-ui,
+    sans-serif;
+  fill: var(--muted);
+}
+.lesson-widget svg text.visual-label {
+  font:
+    600 13.5px system-ui,
+    sans-serif;
+  fill: var(--ink);
+}
+.visual-wire {
+  stroke: var(--muted);
+  stroke-width: 1.75;
+}
+.visual-edge {
+  stroke: var(--line);
   stroke-width: 2;
+}
+.visual-edge-active {
+  stroke: var(--accent);
+  stroke-width: 2.8;
+}
+.visual-bar-muted {
+  fill: var(--muted);
+  fill-opacity: 0.45;
+}
+.visual-matrix-cell {
+  fill: var(--bg);
+  stroke: var(--line);
+  stroke-width: 1.2;
+}
+.visual-card-accent {
+  fill: rgba(176, 120, 42, 0.16);
+  stroke: #b0782a;
+  stroke-width: 2;
+}
+.widget-diagram-visual {
+  margin: 0 0 14px;
+}
+.nonlecture-visual-card {
+  margin: 18px 0 24px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.nonlecture-visual-card.compact {
+  margin: 14px 0 18px;
+  padding: 12px 16px;
+}
+.nonlecture-visual-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+.nonlecture-visual-head strong {
+  font-size: 14.5px;
+  font-weight: 650;
+}
+.nonlecture-visual-head small {
+  color: var(--muted);
+  font-size: 12.5px;
+  display: block;
+}
+.nonlecture-svg {
+  display: block;
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  margin: 4px auto 0;
+}
+.nonlecture-svg text.visual-sub {
+  font:
+    11.5px system-ui,
+    sans-serif;
+  fill: var(--muted);
+}
+.nonlecture-svg text.visual-label {
+  font:
+    600 12.5px system-ui,
+    sans-serif;
+  fill: var(--ink);
+}
+.visual-track {
+  fill: var(--line);
+  fill-opacity: 0.45;
+}
+.roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.roadmap-pack-pill {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  padding: 6px 4px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.roadmap-pack-pill.done {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.roadmap-pack-pill.partial {
+  border-color: #b0782a;
+}
+.roadmap-pack-pill.current {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.roadmap-pack-pill small {
+  font-size: 10.5px;
+  color: var(--muted);
 }
 @media (max-width: 480px) {
   .widget-flow:not(.widget-flow-compact) {

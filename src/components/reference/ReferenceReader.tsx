@@ -21,6 +21,7 @@ import { useMediaQuery } from '../ui/useMediaQuery';
 import { useDrawerFocus } from '../ui/useDrawerFocus';
 import { InkCanvas } from '../InkCanvas';
 import { MarkdownView } from '../MarkdownView';
+import { ReferenceVisualGuide } from './ReferenceVisualGuide';
 
 const join = (...classes: (string | false | null | undefined)[]) => classes.filter(Boolean).join(' ');
 
@@ -195,6 +196,8 @@ export function ReferenceReader() {
           </header>
 
           <MarkdownView doc={doc} source={doc.body.replace(/^#\s+[^\n]+\n/, '')} />
+
+          <ReferenceVisualGuide docId={doc.id} />
 
           <div className="reader-pagination reference-pagination" style={{ marginTop: '40px' }}>
             {prevDoc ? (

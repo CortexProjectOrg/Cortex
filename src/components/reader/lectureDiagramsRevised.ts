@@ -1,4 +1,5 @@
-import { diagram, view, type DiagramSpec } from './DiagramWidget';
+import { diagram, view, visualView, type DiagramSpec } from './DiagramWidget';
+import { coloredRingGraphSvg } from './diagramGraphics';
 
 export const REVISED_LECTURE_DIAGRAMS: Partial<Record<string, DiagramSpec>> = {
   'L13-density-matrices-mixed-states': diagram(
@@ -18,9 +19,10 @@ export const REVISED_LECTURE_DIAGRAMS: Partial<Record<string, DiagramSpec>> = {
   ),
   'L40-colored-graphs-interaction-graphs': diagram(
     'Anticommutation graph of the six terms',
-    view(
+    visualView(
       'Three-spin ring',
       'Each edge joins two Pauli terms with odd unlike-axis overlap. Colors identify the two coefficient classes.',
+      coloredRingGraphSvg(),
       ['Weight 2.0', 'X₁X₂', 'X₂X₃', 'X₃X₁'],
       ['Weight 0.5', 'Z₁', 'Z₂', 'Z₃'],
       ['Neighbors of X₁X₂', 'Z₁', 'Z₂'],

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { WidgetRange, WidgetSelect, WidgetValues, type WidgetSpec } from './WidgetParts';
+import { BarSpectrumSvg, CurvePlotSvg } from './WidgetSvgPrimitives';
 
 function CancellationWidget() {
   const [exponent, setExponent] = useState(6);
@@ -18,6 +19,35 @@ function CancellationWidget() {
         formatValue={(n) => `−${n}`}
         onChange={setExponent}
       />
+      <figure>
+        <BarSpectrumSvg
+          label="Relative accuracy of direct versus rationalized floating-point formula"
+          max={100}
+          bars={[
+            {
+              label: 'Direct',
+              value:
+                x > 0
+                  ? Math.min(
+                      100,
+                      Math.abs((direct - x / (Math.sqrt(1 + x) + 1)) / (x / (Math.sqrt(1 + x) + 1))) * 100
+                    )
+                  : 0,
+              display:
+                direct === 0 ? '100% err' : `${(Math.abs((direct - x / 2) / (x / 2)) * 100).toFixed(0)}% err`,
+              secondary: direct === 0
+            },
+            {
+              label: 'Rationalized',
+              value: Math.min(
+                100,
+                Math.abs((rationalized - x / (Math.sqrt(1 + x) + 1)) / (x / (Math.sqrt(1 + x) + 1))) * 100
+              ),
+              display: `${(Math.abs((rationalized - x / 2) / (x / 2)) * 100).toFixed(2)}% err`
+            }
+          ]}
+        />
+      </figure>
       <WidgetValues
         values={[
           ['Input x', x.toExponential(0)],
@@ -46,6 +76,38 @@ function ConcentrationWidget() {
         onChange={setPoints}
       />
       <WidgetRange label="Simultaneous estimates" min={1} max={8} value={estimates} onChange={setEstimates} />
+      <figure>
+        <CurvePlotSvg
+          label="Required sample count versus tolerance percentage points"
+          xLabel="Tolerance ε (pp)"
+          yLabel="Draws (k)"
+          xMin={2}
+          xMax={20}
+          yMin={0}
+          yMax={8}
+          xTicks={[
+            [2, '2pp'],
+            [5, '5pp'],
+            [10, '10pp'],
+            [20, '20pp']
+          ]}
+          yTicks={[
+            [2, '2k'],
+            [4, '4k'],
+            [8, '8k']
+          ]}
+          series={[
+            {
+              points: Array.from({ length: 19 }, (_, idx) => {
+                const pp = idx + 2;
+                const val = Math.ceil(Math.log(40 * estimates) / (2 * (pp / 100) ** 2)) / 1000;
+                return [pp, Math.min(8, val)] as const;
+              })
+            }
+          ]}
+          marker={{ x: points, y: Math.min(8, count / 1000), text: `${count}` }}
+        />
+      </figure>
       <WidgetValues
         values={[
           ['Failure budget per estimate', `${(5 / estimates).toFixed(2)}%`],
@@ -134,6 +196,45 @@ function AmplificationWidget() {
         onChange={setModel}
       />
       <WidgetRange label="Independent runs" min={1} max={101} step={2} value={runs} onChange={setRuns} />
+      <figure>
+        <CurvePlotSvg
+          label="Amplified failure probability bound versus independent runs"
+          xLabel="Independent runs k"
+          yLabel="Error bound"
+          xMin={1}
+          xMax={101}
+          yMin={0}
+          yMax={1}
+          thresholdY={{ y: 0.01, label: '1% target' }}
+          xTicks={[
+            [1, '1'],
+            [25, '25'],
+            [50, '50'],
+            [100, '100']
+          ]}
+          yTicks={[
+            [0.25, '0.25'],
+            [0.5, '0.50'],
+            [1, '1.00']
+          ]}
+          series={[
+            {
+              points: Array.from({ length: 26 }, (_, i) => {
+                const r = 1 + i * 4;
+                return [r, Math.exp(-r / 18)] as const;
+              })
+            },
+            {
+              secondary: true,
+              points: Array.from({ length: 26 }, (_, i) => {
+                const r = 1 + i * 4;
+                return [r, 2 ** -r] as const;
+              })
+            }
+          ]}
+          marker={{ x: runs, y: bound, text: `${(100 * bound).toFixed(1)}%` }}
+        />
+      </figure>
       <WidgetValues
         values={[
           ['Failure probability bound', `${(100 * bound).toPrecision(3)}%`],
@@ -239,6 +340,31 @@ function TrotterBudgetWidget() {
         value={epsilon}
         onChange={setTolerance}
       />
+      <figure>
+        <CurvePlotSvg
+          label="Trotter step budget growth across evolution time t"
+          xLabel="Evolution time t"
+          yLabel="Sufficient steps r"
+          xMin={1}
+          xMax={5}
+          yMin={0}
+          yMax={Math.max(10, Math.ceil((25 * norm) / (2 * epsilon)))}
+          xTicks={[
+            [1, '1'],
+            [3, '3'],
+            [5, '5']
+          ]}
+          series={[
+            {
+              points: Array.from({ length: 17 }, (_, i) => {
+                const time = 1 + i * 0.25;
+                return [time, Math.max(1, Math.ceil((time * time * norm) / (2 * epsilon)))] as const;
+              })
+            }
+          ]}
+          marker={{ x: t, y: steps, text: `${steps} steps` }}
+        />
+      </figure>
       <WidgetValues
         values={[
           ['Commutator norm', String(norm)],

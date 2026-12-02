@@ -398,6 +398,18 @@ Therefore $\mathcal B$ is a basis of $U + W$, giving $\dim(U + W) = k + r + s = 
 
 :::
 
+:::theorem Lemma: Nullspace Basis Invariance Under Elementary Row Operations
+
+Let $A \in F^{M \times n}$ be a matrix over a field $F$, and let $R \in F^{M \times n}$ be obtained from $A$ by any finite sequence of elementary row operations (swapping two rows, multiplying a row by a nonzero scalar $c \in F \setminus \{0\}$, or adding a scalar multiple of one row to another, as used in Gaussian elimination over $F$). Then the homogeneous systems $A v = 0$ and $R v = 0$ have the exact same solution subspace in $F^n$, so any basis for $\{v \in F^n : R v = 0\}$ read off from free pivot columns is a basis for $\ker(A)$.
+
+:::proof
+
+Each elementary row operation multiplies $A$ on the left by an elementary $M \times M$ matrix $E$ that is invertible over $F$: swapping two rows is self-inverse ($E^2 = I$), scaling row $i$ by $c \ne 0$ has inverse scaling row $i$ by $c^{-1}$, and adding $c$ times row $i$ to row $j \ne i$ has inverse adding $-c$ times row $i$ to row $j$. Writing $R = E_k \cdots E_1 A$ with $E = E_k \cdots E_1$ invertible, any $v \in F^n$ satisfying $A v = 0$ immediately satisfies $R v = E(Av) = 0$; conversely, $R v = 0$ implies $A v = E^{-1}(R v) = 0$. Hence $\{v \in F^n : A v = 0\} = \{v \in F^n : R v = 0\}$. Once $R$ is reduced to row-echelon form, setting each free variable to $1$ and all other free variables to $0$ uniquely determines the pivot variables by back-substitution, producing linearly independent solutions whose count equals the number of free columns and spans the solution space. $\square$
+
+:::
+
+:::
+
 In the two interactive views, compare how subspaces close under scaling and addition while bases supply exact coordinates.`
   },
 
@@ -479,6 +491,22 @@ $$
 An $n \times n$ matrix $A \in \mathbb F_q^{n \times n}$ represents a linear endomorphism $T_A : \mathbb F_q^n \to \mathbb F_q^n$ in the standard basis $(e_1, \ldots, e_n)$, sending $e_j$ to the $j$th column $c_j$ of $A$. By the previous theorem, $A$ is invertible if and only if $T_A$ is bijective, which holds if and only if $(c_1, \ldots, c_n)$ is a basis of $\mathbb F_q^n$. Moreover, any $n$ linearly independent vectors in the $n$-dimensional space $\mathbb F_q^n$ automatically span $\mathbb F_q^n$ (otherwise adjoining a vector outside their span would yield $n + 1$ independent vectors, violating Lecture 4).
 
 We therefore count ordered linearly independent lists $(c_1, \ldots, c_n)$ in $\mathbb F_q^n$. Suppose $0 \le i \le n - 1$ and $i$ linearly independent columns $c_1, \ldots, c_i$ have already been chosen. Their span $W_i = \operatorname{span}(c_1, \ldots, c_i)$ has dimension $i$, so by the finite-field counting theorem (Lecture 4), $|W_i| = q^i$ out of $|\mathbb F_q^n| = q^n$ vectors. Adding $c_{i+1}$ preserves linear independence if and only if $c_{i+1} \notin W_i$ (as proved in Lecture 4). Regardless of the earlier choices, there are exactly $q^n - q^i$ valid choices for $c_{i+1}$. Multiplying across $i = 0, \ldots, n - 1$ yields $\prod_{i=0}^{n-1} (q^n - q^i)$. $\square$
+
+:::
+
+:::
+
+:::theorem Lemma: Matrix Rank Dimension Bound and Product Inequality
+
+For any matrices $A \in F^{m \times n}$ and $B \in F^{n \times p}$ over a field $F$, defining $\operatorname{rank}(A) = \dim(\operatorname{im}(T_A))$ for the linear map $T_A(x) = Ax$:
+1. $\operatorname{rank}(A) \le \min(m, n)$.
+2. $\operatorname{rank}(AB) \le \min\bigl(\operatorname{rank}(A), \operatorname{rank}(B)\bigr)$.
+
+:::proof
+
+**1. Dimension bound.** By rank–nullity on $T_A : F^n \to F^m$, $\operatorname{rank}(A) = n - \dim(\ker(T_A)) \le n$. Meanwhile $\operatorname{im}(T_A)$ is a subspace of $F^m$, so by L04 $\operatorname{rank}(A) \le \dim(F^m) = m$. Combining both gives $\operatorname{rank}(A) \le \min(m, n)$.
+
+**2. Product rank inequality.** For any $y \in F^p$, $(AB)y = A(By) \in \operatorname{im}(T_A)$, so $\operatorname{im}(T_{AB}) \subseteq \operatorname{im}(T_A)$ and thus $\operatorname{rank}(AB) \le \operatorname{rank}(A)$. On the other hand, $T_{AB} = T_A|_{\operatorname{im}(T_B)} \circ T_B$, so $\operatorname{im}(T_{AB})$ is the image of the restricted linear map $T_A : \operatorname{im}(T_B) \to F^m$. Applying rank–nullity to that restriction yields $\operatorname{rank}(AB) = \dim(\operatorname{im}(T_B)) - \dim\bigl(\ker(T_A) \cap \operatorname{im}(T_B)\bigr) \le \dim(\operatorname{im}(T_B)) = \operatorname{rank}(B)$. Taking the minimum completes the proof. $\square$
 
 :::
 
@@ -579,6 +607,28 @@ and $B(w, f_1) = B(x, f_1) - B(x, f_1)B(e_1, f_1) + B(x, e_1)B(f_1, f_1) = 0$, s
 By the sum-of-subspaces dimension formula (Lecture 4), $\dim(H^\perp) = \dim(V) - \dim(H) = m - 2$. Moreover, the restriction $B|_{H^\perp}$ is alternating (inherited from $B$) and nondegenerate on $H^\perp$: if $u \in H^\perp$ satisfies $B(u, w) = 0$ for all $w \in H^\perp$, then for every $x = h + w \in H + H^\perp = V$ we have $B(u, x) = B(u, h) + B(u, w) = 0$, whence $u \in \operatorname{rad}(B) = \{0\}$.
 
 By the induction hypothesis applied to $(H^\perp, B|_{H^\perp})$, $\dim(H^\perp) = 2(n - 1)$ is even (so $m = 2n$) and $H^\perp$ admits a symplectic basis $(e_2, \ldots, e_n, f_2, \ldots, f_n)$. Combining $(e_1, e_2, \ldots, e_n, f_1, f_2, \ldots, f_n)$ spans $H + H^\perp = V$ with $2n = \dim(V)$ vectors, hence forms a basis of $V$ (otherwise, if dependent, removing a dependent vector would span $V$ with fewer than $\dim(V)$ vectors, contradicting Lecture 4). Because $e_1, f_1 \in H$ are $B$-orthogonal to all $e_j, f_j \in H^\perp$ ($j \ge 2$), all required pairings hold, and evaluating $B$ on the ordered basis produces $J = \begin{pmatrix} 0 & I_n \\ -I_n & 0 \end{pmatrix}$. $\square$
+
+:::
+
+:::
+
+:::theorem Lemma: Symplectic Orthogonal Complement Dimension and Isotropic Bound
+
+Let $(V, B)$ be a finite-dimensional symplectic vector space over a field $F$, and let $W \subseteq V$ be any subspace. Then:
+1. $\dim(W) + \dim(W^\perp) = \dim(V)$.
+2. If $W$ is **isotropic** ($B(u, v) = 0$ for all $u, v \in W$, equivalently $W \subseteq W^\perp$), then $\dim(W) \le \frac{1}{2}\dim(V)$.
+
+:::proof
+
+**1. Orthogonal complement dimension.** Let $V^\ast$ and $W^\ast$ denote the dual vector spaces of linear functionals $V \to F$ and $W \to F$ ($\dim V^\ast = \dim V$ and $\dim W^\ast = \dim W$ by dual coordinate bases from L04–L05). Define the linear map $\Theta_W : V \to W^\ast$ sending $v \in V$ to the restricted functional $\Theta_W(v)(w) = B(v, w)$ for $w \in W$. By definition of $W^\perp$, $v \in \ker(\Theta_W)$ iff $B(v, w) = 0$ for all $w \in W$, so $\ker(\Theta_W) = W^\perp$.
+
+To prove $\Theta_W$ is surjective onto $W^\ast$, first observe that the full pairing map $\Theta_V : V \to V^\ast$ has $\ker(\Theta_V) = \operatorname{rad}(B) = \{0\}$ (by nondegeneracy of $B$); since $\dim V = \dim V^\ast < \infty$, $\Theta_V$ is bijective by L05. Next, given any $\varphi \in W^\ast$, extend a basis $(w_1, \dots, w_k)$ of $W$ to a basis $(w_1, \dots, w_k, u_1, \dots, u_r)$ of $V$ (L04) and extend $\varphi$ to $\tilde{\varphi} \in V^\ast$ by setting $\tilde{\varphi}(u_j) = 0$. Since $\Theta_V$ is surjective, there exists $v \in V$ with $\Theta_V(v) = \tilde{\varphi}$, whence $\Theta_W(v) = \tilde{\varphi}|_W = \varphi$. Thus $\operatorname{im}(\Theta_W) = W^\ast$, and rank–nullity (L05) yields
+
+$$
+\dim(W^\perp) + \dim(W) = \dim\ker(\Theta_W) + \dim\operatorname{im}(\Theta_W) = \dim(V).
+$$
+
+**2. Isotropic dimension bound.** If $W$ is isotropic, then every $u \in W$ satisfies $B(u, w) = 0$ for all $w \in W$, meaning $W \subseteq W^\perp$ and hence $\dim(W) \le \dim(W^\perp)$. Adding $\dim(W)$ to both sides gives $2\dim(W) \le \dim(W) + \dim(W^\perp) = \dim(V)$, so $\dim(W) \le \frac{1}{2}\dim(V)$. $\square$
 
 :::
 
@@ -939,6 +989,58 @@ $$
 $$
 
 so $v^{(k)} \to v$ in $V$. $\square$
+
+:::
+
+:::
+
+:::theorem Lemma: Parseval's Identity for Finite Orthonormal Bases
+
+Let $(q_1, \dots, q_d)$ be an orthonormal basis of a finite-dimensional complex inner product space $V$. Then every $u, v \in V$ expand uniquely as $u = \sum_{j=1}^d \langle q_j, u \rangle q_j$ and $v = \sum_{j=1}^d \langle q_j, v \rangle q_j$, and satisfy **Parseval's identity**:
+
+$$
+\langle u, v \rangle = \sum_{j=1}^d \overline{\langle q_j, u \rangle} \, \langle q_j, v \rangle, \qquad \|v\|^2 = \sum_{j=1}^d |\langle q_j, v \rangle|^2.
+$$
+
+:::proof
+
+Since $\operatorname{span}(q_1, \dots, q_d) = V$, every vector $v \in V$ equals its orthogonal projection onto $V$, so subtracting $P(v) = \sum_{j=1}^d \langle q_j, v \rangle q_j$ leaves residual $r = v - P(v)$ orthogonal to every $q_j$ and hence orthogonal to $V$ itself; in particular $\langle r, r \rangle = 0$, forcing $r = 0$ by positive definiteness and proving $v = \sum_{j=1}^d \langle q_j, v \rangle q_j$ (and similarly for $u$). Substituting both expansions into $\langle u, v \rangle$ and using sesquilinearity alongside $\langle q_i, q_j \rangle = \delta_{ij}$ gives
+
+$$
+\langle u, v \rangle = \sum_{i=1}^d \sum_{j=1}^d \overline{\langle q_i, u \rangle}\,\langle q_j, v \rangle\,\langle q_i, q_j \rangle = \sum_{j=1}^d \overline{\langle q_j, u \rangle}\,\langle q_j, v \rangle.
+$$
+
+Setting $u = v$ immediately yields $\|v\|^2 = \langle v, v \rangle = \sum_{j=1}^d |\langle q_j, v \rangle|^2$. $\square$
+
+:::
+
+:::
+
+:::theorem Lemma: Finite-Dimensional Hermitian Spectral Theorem
+
+Let $V$ be a finite-dimensional complex inner product space of dimension $d \ge 1$, and let $A : V \to V$ be a Hermitian operator ($\langle u, A v \rangle = \langle A u, v \rangle$ for all $u, v \in V$, i.e. $A = A^\dagger$). Then:
+1. Every eigenvalue of $A$ is real, and eigenvectors corresponding to distinct eigenvalues are orthogonal.
+2. $V$ admits an orthonormal basis $(e_1, \dots, e_d)$ consisting of eigenvectors of $A$: $A e_j = \lambda_j e_j$ with $\lambda_j \in \mathbb{R}$. If additionally $\langle v, A v \rangle \ge 0$ for all $v \in V$ (positive semidefinite), then $\lambda_j \ge 0$ for every $j$.
+
+:::proof
+
+**1. Reality and orthogonality.** If $A u = \lambda u$ with $u \ne 0$, then $\lambda \|u\|^2 = \langle u, A u \rangle = \langle A u, u \rangle = \overline{\lambda}\|u\|^2$; since $\|u\|^2 > 0$, $\lambda = \overline{\lambda} \in \mathbb{R}$ (and if $\langle u, A u \rangle \ge 0$, then $\lambda = \langle u, Au \rangle / \|u\|^2 \ge 0$). If $A u = \lambda u$ and $A w = \mu w$ with $\lambda \ne \mu$, then $\lambda \langle w, u \rangle = \langle w, Au \rangle = \langle Aw, u \rangle = \mu \langle w, u \rangle$, so $(\lambda - \mu)\langle w, u \rangle = 0$ and $\langle w, u \rangle = 0$.
+
+**2. Existence of an orthonormal eigenbasis by induction on $d = \dim V$.** First verify that $A$ always has at least one eigenvector when $d \ge 1$: pick any nonzero vector $x \in V$. Since $\dim V = d$, the $d + 1$ vectors $x, Ax, \dots, A^d x$ are linearly dependent over $\mathbb{C}$ (L04), so $q(A)x = 0$ for some nonzero polynomial $q(t) \in \mathbb{C}[t]$ of degree $m \ge 1$. By the Fundamental Theorem of Algebra, $q(t) = c \prod_{r=1}^m (t - \mu_r)$ with $c \ne 0$ and $\mu_r \in \mathbb{C}$, so
+
+$$
+(A - \mu_1 I)\cdots(A - \mu_m I) x = 0.
+$$
+
+Not every factor $(A - \mu_r I)$ can be injective (otherwise the composition applied to $x \ne 0$ would remain nonzero). Hence $\ker(A - \mu_r I) \ne \{0\}$ for some $r$, yielding a unit eigenvector $e_1 \in V$ ($\|e_1\| = 1$) with $A e_1 = \lambda_1 e_1$ ($\lambda_1 = \mu_r \in \mathbb{R}$ by part 1).
+
+If $d = 1$, $(e_1)$ is already an orthonormal eigenbasis. For $d > 1$, let $W = \{w \in V : \langle e_1, w \rangle = 0\} = (\operatorname{span}(e_1))^\perp$. By orthogonal projection, $V = \operatorname{span}(e_1) \oplus W$, so $\dim W = d - 1$ (L04). Moreover, $W$ is $A$-invariant: for every $w \in W$,
+
+$$
+\langle e_1, A w \rangle = \langle A e_1, w \rangle = \lambda_1 \langle e_1, w \rangle = 0 \implies A w \in W.
+$$
+
+Restricting $A$ to $W$ defines a Hermitian operator $A|_W : W \to W$. By the induction hypothesis, $W$ has an orthonormal eigenbasis $(e_2, \dots, e_d)$ of $A|_W$ (hence of $A$), and adjoining $e_1 \perp W$ produces an orthonormal eigenbasis $(e_1, e_2, \dots, e_d)$ of $V$. $\square$
 
 :::
 

@@ -1,4 +1,5 @@
-import { diagram, view } from './DiagramWidget';
+import { diagram, view, visualView } from './DiagramWidget';
+import { dispersivePeaksSvg, energyLadderSvg } from './diagramGraphics';
 
 export const CURRICULUM_DIAGRAMS = {
   'L69-quantifiers-counterexamples': diagram(
@@ -52,39 +53,52 @@ export const CURRICULUM_DIAGRAMS = {
   ),
   'L73-quantum-lc-resonator': diagram(
     'Climb the 5 GHz oscillator ladder',
-    view(
+    visualView(
       'First photon',
       'Each level is labeled by its total energy in units of hf, including the vacuum offset.',
+      energyLadderSvg(
+        ['½ hf', '3/2 hf', '5/2 hf'],
+        false,
+        'Harmonic oscillator energy levels with uniform 1 hf spacing'
+      ),
       ['Energy / hf', '½', '→', '3/2'],
       ['Absorbed energy', '1 hf']
     ),
-    view(
+    visualView(
       'Second photon',
       'The same energy increment takes the oscillator up another level.',
+      energyLadderSvg(['½ hf', '3/2 hf', '5/2 hf'], false, 'Harmonic oscillator second photon step'),
       ['Energy / hf', '3/2', '→', '5/2'],
       ['Absorbed energy', '1 hf']
     )
   ),
   'L75-transmon-anharmonicity-leakage': diagram(
     'Compare the first two spacings',
-    view(
+    visualView(
       'Harmonic oscillator',
       'An ideal harmonic resonator has identical adjacent transition frequencies.',
+      energyLadderSvg(['0', '6.075 GHz', '+6.075 GHz'], false, 'Harmonic ladder with equal spacing'),
       ['0 → 1', '6.075 GHz'],
       ['1 → 2', '6.075 GHz']
     ),
-    view(
+    visualView(
       'Transmon',
       'The example transmon moves the second transition down by approximately 250 MHz.',
+      energyLadderSvg(
+        ['0', '6.075 GHz', '+5.825 GHz'],
+        true,
+        'Anharmonic transmon ladder with smaller 1 to 2 step'
+      ),
       ['0 → 1', '6.075 GHz'],
       ['1 → 2', '5.825 GHz']
     )
   ),
   'L76-dispersive-readout': diagram(
     'Read the conditional resonance',
-    view(
+    visualView(
       'Qubit in |0⟩',
       'At positive detuning in the example two-level model, the resonator shifts down.',
+      dispersivePeaksSvg(0),
       ['Resonance offset', '−10 MHz'],
       ['Distance to the other resonance', '20 MHz']
     ),

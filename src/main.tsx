@@ -8,6 +8,7 @@ import { PdfViewerProvider } from './lib/pdfViewerContext';
 import { WorkspaceProvider } from './lib/workspace';
 import './styles.css';
 import './components/studyExperience.css';
+import './components/reader/lectureWidget.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <BrowserRouter>

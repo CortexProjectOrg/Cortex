@@ -1109,7 +1109,7 @@ h3 {
 .markdown a {
   color: var(--accent);
   text-decoration: underline;
-  text-decoration-color: #b2c19e;
+  text-decoration-color: color-mix(in srgb, var(--accent) 55%, transparent);
   text-underline-offset: 3px;
 }
 .markdown a:hover {

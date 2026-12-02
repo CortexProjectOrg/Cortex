@@ -1246,6 +1246,24 @@ Finally, notice that $\mathcal{P}_n \cap \mathrm{U}(1)I^{\otimes n} = Z(\mathcal
 
 :::
 
+:::theorem Lemma: Pauli-Conjugation Equivalence Up to Global Phase
+
+Let $U, V \in \mathrm{U}(2^n)$ satisfy $U X_j U^\dagger = V X_j V^\dagger$ and $U Z_j U^\dagger = V Z_j V^\dagger$ for all $j \in \{1, \dots, n\}$ (equivalently, $U P U^\dagger = V P V^\dagger$ for every $P \in \mathcal{P}_n$). Then there exists a global phase scalar $e^{i\alpha} \in \mathrm{U}(1)$ such that $U = e^{i\alpha} V$.
+
+:::proof
+
+Set $W = V^\dagger U \in \mathrm{U}(2^n)$. Conjugating each generator by $V^\dagger$ gives $W X_j W^\dagger = X_j$ and $W Z_j W^\dagger = Z_j$, i.e. $W X_j = X_j W$ and $W Z_j = Z_j W$ for every $j \in \{1, \dots, n\}$. Write the action of $W$ on computational basis state $|b\rangle$ ($b \in \{0, 1\}^n$) as $W|b\rangle = \sum_{b' \in \{0,1\}^n} w_{b', b} |b'\rangle$. Equating $W Z_j |b\rangle = Z_j W |b\rangle$ gives
+
+$$
+(-1)^{b_j} \sum_{b'} w_{b', b} |b'\rangle = \sum_{b'} (-1)^{b'_j} w_{b', b} |b'\rangle \qquad \forall\, j \in \{1, \dots, n\}.
+$$
+
+Whenever $b' \ne b$, they differ in at least one coordinate $j$, forcing $w_{b', b} = -w_{b', b}$ and hence $w_{b', b} = 0$. Therefore $W$ is diagonal in the computational basis: $W|b\rangle = w_{b, b} |b\rangle$. Applying $W X_j |b\rangle = X_j W |b\rangle$ then yields $w_{b \oplus e_j, b \oplus e_j} |b \oplus e_j\rangle = w_{b, b} |b \oplus e_j\rangle$ for every wire $j$, so flipping any sequence of bits preserves the diagonal entry, meaning $w_{b, b} = w_{0\cdots 0, 0\cdots 0} =: c$ for all $b \in \{0, 1\}^n$. Since $W$ is unitary, $|c| = 1$, so $c = e^{i\alpha} \in \mathrm{U}(1)$, $W = e^{i\alpha} I^{\otimes n}$, and multiplying on the left by $V$ gives $U = e^{i\alpha} V$. $\square$
+
+:::
+
+:::
+
 Equivalently, $\mathcal{C}_n / (\mathrm{U}(1)\mathcal{P}_n) \cong \mathrm{Sp}(2n, \mathbb{F}_2)$; L23 proves that $\ker \Psi$ equals $\overline{\mathcal{P}}_n$ and that $\Psi$ is surjective.`
   },
 
@@ -1456,6 +1474,28 @@ Given any $M \in \mathrm{Sp}(2n, \mathbb{F}_2)$, let its $2n$ columns be $(u_1, 
 Combining these gates gives $C \in \mathcal{C}_n$ with $\Psi([C]) M = I_{2n}$, so $M = \Psi([C^{-1}])$, proving $\Psi$ is surjective.
 
 **Part 3 (Quotient isomorphism).** Define $\overline{\Psi} : \overline{\mathcal{C}}_n / \overline{\mathcal{P}}_n \to \mathrm{Sp}(2n, \mathbb{F}_2)$ by $\overline{\Psi}([U]\overline{\mathcal{P}}_n) = \Psi([U])$. If $[U]\overline{\mathcal{P}}_n = [V]\overline{\mathcal{P}}_n$, then $[U^{-1}V] \in \overline{\mathcal{P}}_n = \ker \Psi$, so $\Psi([U]) = \Psi([V])$ (well-definedness). Conversely, $\Psi([U]) = \Psi([V])$ implies $[U^{-1}V] \in \ker \Psi = \overline{\mathcal{P}}_n$, so $[U]\overline{\mathcal{P}}_n = [V]\overline{\mathcal{P}}_n$ (injectivity). Homomorphism and surjectivity are inherited directly from $\Psi$. $\square$
+
+:::
+
+:::
+
+:::theorem Lemma: Symplectic Matrix–Frame Bijection Over $\mathbb{F}_2$
+
+A binary matrix $F \in \mathbb{F}_2^{2n \times 2n}$ belongs to $\mathrm{Sp}(2n, \mathbb{F}_2)$ (that is, $F^T J F = J$) if and only if its $2n$ columns $u_j = F e_j$ and $w_j = F f_j$ ($1 \le j \le n$) form an ordered symplectic basis (symplectic frame) of $\mathbb{F}_2^{2n}$, satisfying
+
+$$
+\langle u_j, u_k \rangle_s = 0, \qquad \langle w_j, w_k \rangle_s = 0, \qquad \langle u_j, w_k \rangle_s = \delta_{jk} \qquad \forall\, j, k \in \{1, \dots, n\}.
+$$
+
+:::proof
+
+Order the standard symplectic basis vectors as $(c_1, \dots, c_{2n}) = (e_1, \dots, e_n, f_1, \dots, f_n)$, so column $a$ of $F$ is $F c_a$ and the $(a, b)$-entry of $J$ is $J_{ab} = c_a^T J c_b = \langle c_a, c_b \rangle_s$ (L18). Multiplying matrices gives
+
+$$
+(F^T J F)_{ab} = (F c_a)^T J (F c_b) = \langle F c_a, F c_b \rangle_s \qquad \forall\, a, b \in \{1, \dots, 2n\}.
+$$
+
+Consequently, $F^T J F = J$ holds entrywise if and only if $\langle F c_a, F c_b \rangle_s = \langle c_a, c_b \rangle_s$ for all pairs $a, b$, which expands across the $e$- and $f$-blocks to $\langle u_j, u_k \rangle_s = 0$, $\langle w_j, w_k \rangle_s = 0$, and $\langle u_j, w_k \rangle_s = \delta_{jk}$. By L07, any matrix satisfying $F^T J F = J$ is automatically invertible ($\det F \ne 0$, in fact invertible via $F^{-1} = J^{-1} F^T J$), so its $2n$ columns form an ordered symplectic basis of $\mathbb{F}_2^{2n}$. $\square$
 
 :::
 

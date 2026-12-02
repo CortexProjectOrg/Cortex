@@ -1,18 +1,21 @@
-import { diagram, view } from './DiagramWidget';
+import { diagram, view, visualView } from './DiagramWidget';
+import { bellMeasurementCircuitSvg, cliqueCoverGraphSvg, xorStepSvg } from './diagramGraphics';
 
 export const SIMULATION_DIAGRAMS = {
   'L47-matrix-free-hamiltonian-products': diagram(
     'Send an amplitude to its destination',
-    view(
+    visualView(
       'Apply XZ to |00⟩',
       'For the term X on the first site and Z on the second, the X mask flips the first bit.',
+      xorStepSvg('00', '10', '+1'),
       ['Visit a basis index', '00', '→', '10'],
       ['Phase from the second bit', '+1'],
       ['Contribution', '+a₀₀ to output 10']
     ),
-    view(
+    visualView(
       'Apply XZ to |01⟩',
       'The destination still comes from the X mask. Z supplies a sign from the original second bit.',
+      xorStepSvg('01', '11', '−1'),
       ['Visit a basis index', '01', '→', '11'],
       ['Phase from the second bit', '−1'],
       ['Contribution', '−a₀₁ to output 11']
@@ -35,16 +38,18 @@ export const SIMULATION_DIAGRAMS = {
   ),
   'L50-commutation-graphs-clique-covers': diagram(
     'Cover three terms with commuting groups',
-    view(
+    visualView(
       'Group XX with ZZ',
       'XX commutes with both other terms. ZZ and XI anticommute, so they must go in different groups.',
+      cliqueCoverGraphSvg('XZ'),
       ['Commuting edges', 'XX ↔ ZZ', 'XX ↔ XI'],
       ['Group 1', 'XX', 'ZZ'],
       ['Group 2', 'XI']
     ),
-    view(
+    visualView(
       'Group XX with XI',
       'A cover can choose different edges. This choice also uses two groups.',
+      cliqueCoverGraphSvg('XI'),
       ['Commuting edges', 'XX ↔ ZZ', 'XX ↔ XI'],
       ['Group 1', 'XX', 'XI'],
       ['Group 2', 'ZZ']
@@ -52,15 +57,17 @@ export const SIMULATION_DIAGRAMS = {
   ),
   'L51-rotated-cliques-diagonalization-circuits': diagram(
     'Read two observables from one bit pair',
-    view(
+    visualView(
       'Bell state Φ⁺',
       'Apply CNOT from qubit 1 to 2, then H on qubit 1. The output bits encode the eigenvalues of XX and ZZ, respectively.',
+      bellMeasurementCircuitSvg('00'),
       ['Measurement circuit', 'Φ⁺', '→', 'CNOT', '→', 'H on 1', '→', '00'],
       ['Eigenvalues', 'XX = +1', 'ZZ = +1']
     ),
-    view(
+    visualView(
       'Bell state Φ⁻',
       'The relative phase flips the first readout bit. Both components still have equal bits in the original basis.',
+      bellMeasurementCircuitSvg('10'),
       ['Measurement circuit', 'Φ⁻', '→', 'CNOT', '→', 'H on 1', '→', '10'],
       ['Eigenvalues', 'XX = −1', 'ZZ = +1']
     )

@@ -1,4 +1,5 @@
-import { diagram, view } from './DiagramWidget';
+import { diagram, view, visualView } from './DiagramWidget';
+import { basisTransformSvg, cyclicPauliSvg, phasorCircleSvg, signedAreaSvg } from './diagramGraphics';
 
 export const FOUNDATION_DIAGRAMS = {
   'L04-vector-spaces-finite-fields': diagram(
@@ -19,52 +20,59 @@ export const FOUNDATION_DIAGRAMS = {
   ),
   'L06-bilinear-symplectic-forms': diagram(
     'Signed area and orientation',
-    view(
+    visualView(
       'Counterclockwise order',
       'In the real plane, B(u, v) = uₓvᵧ − uᵧvₓ measures signed area.',
+      signedAreaSvg(2, 0, 0, 1, 'Parallelogram spanned by (2, 0) and (0, 1) with area +2'),
       ['Ordered vectors', 'u = (2, 0)', 'v = (0, 1)'],
       ['Signed area', '+2']
     ),
-    view(
+    visualView(
       'Swap the vectors',
       'The area keeps its magnitude. Reversing the order reverses the sign.',
+      signedAreaSvg(0, 1, 2, 0, 'Swapped vectors (0, 1) and (2, 0) reversing orientation'),
       ['Ordered vectors', 'u = (0, 1)', 'v = (2, 0)'],
       ['Signed area', '−2']
     ),
-    view(
+    visualView(
       'Parallel vectors',
       'A pair on one line spans no area. In particular, B(u, u) = 0.',
+      signedAreaSvg(2, 0, 1, 0, 'Parallel vectors (2, 0) and (1, 0) enclosing zero area'),
       ['Ordered vectors', 'u = (2, 0)', 'v = (1, 0)'],
       ['Signed area', '0']
     )
   ),
   'L07-symplectic-group-sp2n': diagram(
     'Does the map preserve the pairing?',
-    view(
+    visualView(
       'Shear over F₅',
       'In dimension two, a determinant of 1 preserves the standard alternating form.',
+      basisTransformSvg([1, 0], [2, 1], 'Shear preserving the unit area'),
       ['Image of the basis', 'e₁ ↦ (1, 0)', 'e₂ ↦ (2, 1)'],
       ['Basis pairing', '1', '→', '1']
     ),
-    view(
+    visualView(
       'Stretch over F₅',
       'The stretch is invertible, but it multiplies the pairing by 2.',
+      basisTransformSvg([2, 0], [0, 1], 'Stretch doubling the oriented area'),
       ['Image of the basis', 'e₁ ↦ (2, 0)', 'e₂ ↦ (0, 1)'],
       ['Basis pairing', '1', '→', '2']
     )
   ),
   'L08-eigenvalues-without-diagonalization': diagram(
     'Same eigenvalues, different eigenspaces',
-    view(
+    visualView(
       'Identity',
       'Every vector is fixed. The eigenspace for 1 fills the plane.',
+      basisTransformSvg([1, 0], [0, 1], 'Identity map leaving every basis vector unchanged'),
       ['Matrix rows', '[1, 0]', '[0, 1]'],
       ['Invariants', 'Trace 2', 'Determinant 1', 'Eigenvalues 1, 1'],
       ['Eigenspace dimension', '2']
     ),
-    view(
+    visualView(
       'Shear',
       'The shear fixes only vectors on the x-axis. One eigenvector direction is insufficient for diagonalization.',
+      basisTransformSvg([1, 0], [1, 1], 'Shear fixing only the horizontal x-axis'),
       ['Matrix rows', '[1, 1]', '[0, 1]'],
       ['Invariants', 'Trace 2', 'Determinant 1', 'Eigenvalues 1, 1'],
       ['Eigenspace dimension', '1']
@@ -72,30 +80,34 @@ export const FOUNDATION_DIAGRAMS = {
   ),
   'L14-circuit-model-universal-sets': diagram(
     'Relative phase from T gates',
-    view(
+    visualView(
       'One T gate',
       'The relative phase between |0⟩ and |1⟩ changes by π/4.',
+      phasorCircleSvg(Math.PI / 4, 'Unit circle phase angle at 45 degrees', 'θ = π/4 (T gate)'),
       ['Circuit', '|+⟩', '→', 'T'],
       ['Output amplitudes', 'a₀ = 1/√2', 'a₁ = eⁱπ/⁴/√2']
     ),
-    view(
+    visualView(
       'Two T gates',
       'Phases add. Two T gates give the Clifford phase gate S.',
+      phasorCircleSvg(Math.PI / 2, 'Unit circle phase angle at 90 degrees', 'θ = π/2 (S = T²)'),
       ['Circuit', '|+⟩', '→', 'T', '→', 'T'],
       ['Output amplitudes', 'a₀ = 1/√2', 'a₁ = i/√2']
     )
   ),
   'L15-pauli-matrices-algebra': diagram(
     'Pauli products depend on order',
-    view(
+    visualView(
       'X times Y',
       'The order X, Y, Z gives a positive i factor in XY = iZ.',
+      cyclicPauliSvg(false, 'Cyclic Pauli product X times Y equals +iZ'),
       ['Product', 'X · Y', '→', 'iZ'],
       ['Diagonal entries', '+i', '−i']
     ),
-    view(
+    visualView(
       'Y times X',
       'Swapping X and Y negates the product.',
+      cyclicPauliSvg(true, 'Reverse Pauli product Y times X equals −iZ'),
       ['Product', 'Y · X', '→', '−iZ'],
       ['Diagonal entries', '−i', '+i']
     )

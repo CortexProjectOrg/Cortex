@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { WidgetRange, WidgetSelect, WidgetValues, type WidgetSpec } from './WidgetParts';
+import { BarSpectrumSvg, CircuitLaneSvg, CurvePlotSvg } from './WidgetSvgPrimitives';
 
 function EuclidWidget() {
   const [pair, setPair] = useState(0);
@@ -38,6 +39,18 @@ function EuclidWidget() {
         value={step + 1}
         onChange={(n) => setStep(n - 1)}
       />
+      <figure>
+        <BarSpectrumSvg
+          label="Remainder decay across Euclidean division steps"
+          max={Math.max(1, divisions[0]?.a ?? 1)}
+          bars={divisions.map((div, idx) => ({
+            label: `Step ${idx + 1}`,
+            value: div.b,
+            display: String(div.b),
+            secondary: idx === step
+          }))}
+        />
+      </figure>
       <WidgetValues
         values={[
           [
@@ -141,6 +154,33 @@ function SyndromeWidget() {
           </button>
         ))}
       </div>
+      <figure>
+        <CircuitLaneSvg
+          label={`Three-qubit repetition code circuit with flips ${flips.join('')} and syndrome ${s}${t}`}
+          wires={['q₁', 'q₂', 'q₃', 'Z₁Z₂', 'Z₂Z₃']}
+          steps={[
+            ...flips.map((bit, i) => ({
+              type: 'single' as const,
+              wire: i,
+              label: bit ? 'X' : 'I',
+              active: Boolean(bit)
+            })),
+            { type: 'cnot', wire: 0, target: 3, active: Boolean(a) },
+            { type: 'cnot', wire: 1, target: 3, active: Boolean(b) },
+            { type: 'cnot', wire: 1, target: 4, active: Boolean(b) },
+            { type: 'cnot', wire: 2, target: 4, active: Boolean(c) },
+            { type: 'measure', wire: 3 },
+            { type: 'measure', wire: 4 }
+          ]}
+          outputTags={[
+            repair === 1 ? 'fix' : '',
+            repair === 2 ? 'fix' : '',
+            repair === 3 ? 'fix' : '',
+            `s=${s}`,
+            `t=${t}`
+          ]}
+        />
+      </figure>
       <WidgetValues
         values={[
           ['Physical flip pattern', flips.join('')],
@@ -173,6 +213,49 @@ function AccumulationWidget() {
         value={alternate}
         onChange={setAlternate}
       />
+      <figure>
+        <CurvePlotSvg
+          label="Coherent versus stochastic error probability growth over circuit depth"
+          xLabel="Number of uses N"
+          yLabel="Error P(1)"
+          xMin={0}
+          xMax={150}
+          yMin={0}
+          yMax={1}
+          xTicks={[
+            [0, '0'],
+            [75, '75'],
+            [150, '150']
+          ]}
+          yTicks={[
+            [0, '0'],
+            [0.5, '50%'],
+            [1, '100%']
+          ]}
+          series={[
+            {
+              points: Array.from({ length: 31 }, (_, i) => {
+                const n = i * 5;
+                return [
+                  n,
+                  alternate ? Math.sin(((n % 2) * epsilon) / 2) ** 2 : Math.sin((n * epsilon) / 2) ** 2
+                ] as const;
+              })
+            },
+            {
+              secondary: true,
+              points: Array.from({ length: 31 }, (_, i) => {
+                const n = i * 5;
+                return [n, (1 - (1 - 2 * q) ** n) / 2] as const;
+              })
+            }
+          ]}
+          marker={{ x: uses, y: coherent, text: `${(100 * coherent).toFixed(1)}%` }}
+        />
+        <figcaption>
+          Accent line shows coherent error growth; amber curve shows stochastic random-walk accumulation.
+        </figcaption>
+      </figure>
       <WidgetValues
         values={[
           ['Coherent P(1)', `${(100 * coherent).toFixed(2)}%`],
