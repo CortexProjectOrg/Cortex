@@ -222,7 +222,7 @@ No Clifford symmetry $U \in \mathcal{C}_n$ with unequal eigenspace dimensions (o
 
 :::proof
 
-Similarity preserves trace and eigenvalues (L08). For $n = 3$, any single-wire $Z_1$ satisfies $\operatorname{Tr}(Z_1) = 0$ and has $(+1)$-eigenspace and $(-1)$-eigenspace each of dimension $4$. For $U = \mathrm{SWAP}_{13}$ acting on computational basis kets $|b_1 b_2 b_3\rangle \mapsto |b_3 b_2 b_1\rangle$, the invariant diagonal basis states are precisely those with $b_1 = b_3$, namely $\{|0 b_2 0\rangle, |1 b_2 1\rangle : b_2 \in \{0, 1\}\}$ ($4$ basis vectors), while pairs $\{|0 b_2 1\rangle, |1 b_2 0\rangle\}$ form two $2$-cycles giving symmetric combinations $\frac{|0 b_2 1\rangle + |1 b_2 0\rangle}{\sqrt{2}}$ ($+1$ eigenvalue, $2$ vectors) and antisymmetric combinations $\frac{|0 b_2 1\rangle - |1 b_2 0\rangle}{\sqrt{2}}$ ($-1$ eigenvalue, $2$ vectors). Hence $\operatorname{Tr}(\mathrm{SWAP}_{13}) = 4$, $\dim V_{+1} = 4 + 2 = 6$, and $\dim V_{-1} = 2 \neq 4$, so no unitary $W$ can satisfy $W \mathrm{SWAP}_{13} W^\dagger = Z_1$. $\square$
+Unitary conjugation preserves trace ($\operatorname{tr}(U A U^\dagger) = \operatorname{tr}(A)$) and eigenvalues ($\det(\lambda I - U A U^\dagger) = \det(\lambda I - A)$). For $n = 3$, any single-wire $Z_1$ satisfies $\operatorname{Tr}(Z_1) = 0$ and has $(+1)$-eigenspace and $(-1)$-eigenspace each of dimension $4$. For $U = \mathrm{SWAP}_{13}$ acting on computational basis kets $|b_1 b_2 b_3\rangle \mapsto |b_3 b_2 b_1\rangle$, the invariant diagonal basis states are precisely those with $b_1 = b_3$, namely $\{|0 b_2 0\rangle, |1 b_2 1\rangle : b_2 \in \{0, 1\}\}$ ($4$ basis vectors), while pairs $\{|0 b_2 1\rangle, |1 b_2 0\rangle\}$ form two $2$-cycles giving symmetric combinations $\frac{|0 b_2 1\rangle + |1 b_2 0\rangle}{\sqrt{2}}$ ($+1$ eigenvalue, $2$ vectors) and antisymmetric combinations $\frac{|0 b_2 1\rangle - |1 b_2 0\rangle}{\sqrt{2}}$ ($-1$ eigenvalue, $2$ vectors). Hence $\operatorname{Tr}(\mathrm{SWAP}_{13}) = 4$, $\dim V_{+1} = 4 + 2 = 6$, and $\dim V_{-1} = 2 \neq 4$, so no unitary $W$ can satisfy $W \mathrm{SWAP}_{13} W^\dagger = Z_1$. $\square$
 
 :::
 
@@ -254,7 +254,7 @@ A **color-preserving graph automorphism** of $G_H = (V, E, c_V)$ is a bijection 
 
 :::proof
 
-For (1), let $U \in \mathcal{C}_n$ satisfy $U H U^\dagger = H$. By the Signed-Permutation Criterion (L39), $U$ acts on $V$ via the bijection $\phi$ defined by $F(v_j) = v_{\phi(j)}$ with $s_j c_j = c_{\phi(j)}$. Taking absolute values immediately yields $|c_{\phi(j)}| = |s_j c_j| = |c_j|$ (and $c_{\phi(j)} = c_j$ if $s_j = +1$). Furthermore, because $F \in \mathrm{Sp}(2n, \mathbb{F}_2)$ preserves the symplectic inner product from L23 (equivalently, unitary conjugation preserves whether $P_i P_j = +P_j P_i$ or $-P_j P_i$),
+For (1), let $U \in \mathcal{C}_n$ satisfy $U H U^\dagger = H$. By the Signed-Permutation Criterion (conjugating any Pauli string by $U \in \mathcal{C}_n$ maps $P_j$ to $\pm P_{\phi(j)}$), $U$ acts on $V$ via the bijection $\phi$ defined by $F(v_j) = v_{\phi(j)}$ with $s_j c_j = c_{\phi(j)}$. Taking absolute values immediately yields $|c_{\phi(j)}| = |s_j c_j| = |c_j|$ (and $c_{\phi(j)} = c_j$ if $s_j = +1$). Furthermore, because $F \in \mathrm{Sp}(2n, \mathbb{F}_2)$ preserves the symplectic inner product (equivalently, unitary conjugation preserves whether $P_i P_j = +P_j P_i$ or $-P_j P_i$),
 
 $$
 \langle v_{\phi(i)}, v_{\phi(j)} \rangle_s = \langle F v_i, F v_j \rangle_s = \langle v_i, v_j \rangle_s \pmod 2.
@@ -346,7 +346,7 @@ $$
 \langle u_j, v \rangle_s = (b_j \cdot x + a_j \cdot z) \bmod 2 = (b_j \mid a_j) \cdot \begin{pmatrix} x \\ z \end{pmatrix} = 0.
 $$
 
-Therefore $v$ commutes simultaneously with $P(u_1), \dots, P(u_M)$ iff $A v = 0$ over $\mathbb{F}_2$, which is precisely $v \in \ker_{\mathbb{F}_2}(A) = \mathcal{K}(H)$. If $H$ is canonicalized with nonzero distinct terms, L38 shows $[P(v), H] = 0 \iff [P(v), P(u_j)] = 0$ for all $j$, closing the equivalence. $\square$
+Therefore $v$ commutes simultaneously with $P(u_1), \dots, P(u_M)$ iff $A v = 0$ over $\mathbb{F}_2$, which is precisely $v \in \ker_{\mathbb{F}_2}(A) = \mathcal{K}(H)$. If $H$ is canonicalized with nonzero distinct terms, because distinct Pauli strings are linearly independent in $\mathbb{C}^{2^n \times 2^n}$, $[P(v), H] = 0 \iff [P(v), P(u_j)] = 0$ for all $j$, closing the equivalence. $\square$
 
 :::
 
@@ -435,7 +435,7 @@ After conjugating a Hamiltonian $H$ commuting with $S_1, \dots, S_k$ by the diag
 
 :::proof
 
-Because $U$ is unitary and $[H, S_j] = 0$, we have $[U H U^\dagger, U S_j U^\dagger] = [U H U^\dagger, Z_j] = 0$ for every $j \in \{1, \dots, k\}$. By termwise Pauli commutation equivalence (L38), every retained Pauli term $P'(v)$ in canonicalized $U H U^\dagger$ commutes with $Z_1, \dots, Z_k$. Since $[X, Z] \neq 0$ and $[Y, Z] \neq 0$, the single-qubit factor of $P'(v)$ on each wire $j \in \{1, \dots, k\}$ must be either $I_j$ or $Z_j$. On the fixed computational eigenstate $|b_1 \cdots b_k\rangle$ with $(-1)^{b_j} = s_j$, we have $Z_j |b_j\rangle = s_j |b_j\rangle$ and $I_j |b_j\rangle = 1 \cdot |b_j\rangle$, so restricting $U H U^\dagger$ to $|b_1 \cdots b_k\rangle \otimes (\mathbb{C}^2)^{\otimes(n-k)}$ replaces each prefix operator $Z_j$ by the scalar $s_j$ and acts solely on the remaining $n - k$ qubits of Hilbert dimension $2^{n-k}$. $\square$
+Because $U$ is unitary and $[H, S_j] = 0$, we have $[U H U^\dagger, U S_j U^\dagger] = [U H U^\dagger, Z_j] = 0$ for every $j \in \{1, \dots, k\}$. Because distinct Pauli strings are linearly independent, every retained Pauli term $P'(v)$ in canonicalized $U H U^\dagger$ must individually commute with $Z_1, \dots, Z_k$. Since $[X, Z] \neq 0$ and $[Y, Z] \neq 0$, the single-qubit factor of $P'(v)$ on each wire $j \in \{1, \dots, k\}$ must be either $I_j$ or $Z_j$. On the fixed computational eigenstate $|b_1 \cdots b_k\rangle$ with $(-1)^{b_j} = s_j$, we have $Z_j |b_j\rangle = s_j |b_j\rangle$ and $I_j |b_j\rangle = 1 \cdot |b_j\rangle$, so restricting $U H U^\dagger$ to $|b_1 \cdots b_k\rangle \otimes (\mathbb{C}^2)^{\otimes(n-k)}$ replaces each prefix operator $Z_j$ by the scalar $s_j$ and acts solely on the remaining $n - k$ qubits of Hilbert dimension $2^{n-k}$. $\square$
 
 :::
 
@@ -471,7 +471,7 @@ Let $H$ be any $n$-qubit Hermitian Hamiltonian reduced across $k$ independent co
    $$
    \operatorname{spec}(H) = \bigsqcup_{\vec{s} \in \{\pm 1\}^k} \operatorname{spec}(H_{\vec{s}}), \qquad E_0(H) = \min_{\vec{s} \in \{\pm 1\}^k} E_0(H_{\vec{s}}).
    $$
-2. **Vector Compression Ratio:** Dense storage (or matrix-free vector size in L47) per sector shrinks by factor $2^k$, from $2^n$ complex amplitudes to $2^{n-k}$ complex amplitudes.
+2. **Vector Compression Ratio:** Dense or matrix-free state-vector storage per sector shrinks by factor $2^k$, from $2^n$ complex amplitudes to $2^{n-k}$ complex amplitudes.
 
 :::proof
 
@@ -640,7 +640,7 @@ Normalizing $q_{j+1} = r_j / \beta_j$ therefore adds a unit vector orthogonal to
 
 For (2), rearranging the definition for each column $j = 1, \dots, m$ gives $A q_j = \beta_{j-1} q_{j-1} + \alpha_j q_j + \beta_j q_{j+1}$, which in matrix column form is precisely $A Q_m = Q_m T_m + \beta_m q_{m+1} e_m^{\mathsf{T}}$. Multiplying on the left by $Q_m^\dagger$ and using $Q_m^\dagger Q_m = I_m$ and $Q_m^\dagger q_{m+1} = 0$ yields $Q_m^\dagger A Q_m = T_m$.
 
-For (3), let $T_m y = \theta y$ with $\|y\|_2 = 1$, and set $u = Q_m y$. Since $Q_m$ has orthonormal columns, $\|u\|_2 = \|y\|_2 = 1$. Multiplying $A Q_m - \theta Q_m = Q_m(T_m - \theta I_m) + \beta_m q_{m+1} e_m^{\mathsf{T}}$ on the right by $y$ cancels the first term and leaves $A u - \theta u = \beta_m (e_m^{\mathsf{T}} y) q_{m+1}$. Taking Euclidean norms and using $\|q_{m+1}\|_2 = 1$ yields $\|A u - \theta u\|_2 = \beta_m |e_m^{\mathsf{T}} y|$. Finite precision can slowly break orthogonality $Q_m^\dagger Q_m = I_m$, requiring reorthogonalization (L48). $\square$
+For (3), let $T_m y = \theta y$ with $\|y\|_2 = 1$, and set $u = Q_m y$. Since $Q_m$ has orthonormal columns, $\|u\|_2 = \|y\|_2 = 1$. Multiplying $A Q_m - \theta Q_m = Q_m(T_m - \theta I_m) + \beta_m q_{m+1} e_m^{\mathsf{T}}$ on the right by $y$ cancels the first term and leaves $A u - \theta u = \beta_m (e_m^{\mathsf{T}} y) q_{m+1}$. Taking Euclidean norms and using $\|q_{m+1}\|_2 = 1$ yields $\|A u - \theta u\|_2 = \beta_m |e_m^{\mathsf{T}} y|$. Finite precision can slowly break orthogonality $Q_m^\dagger Q_m = I_m$, requiring explicit reorthogonalization steps to maintain orthogonality in practice. $\square$
 
 :::
 
@@ -654,7 +654,7 @@ Storing a dense $2^n \times 2^n$ Hamiltonian matrix becomes impossible long befo
 
 :::definition Binary-Indexed Signed Pauli Action
 
-Label qubit wires $q \in \{0, \dots, n-1\}$ so computational basis state $|k\rangle$ encodes integer $k = \sum_{q=0}^{n-1} k_q 2^q$ with bits $k_q \in \{0, 1\}$. Using the Hostens–Dehaene–De Moor phase convention from L19, let a signed Hermitian Pauli operator be written as
+Label qubit wires $q \in \{0, \dots, n-1\}$ so computational basis state $|k\rangle$ encodes integer $k = \sum_{q=0}^{n-1} k_q 2^q$ with bits $k_q \in \{0, 1\}$. Using the Hostens–Dehaene–De Moor phase convention, let a signed Hermitian Pauli operator be written as
 
 $$
 P = (-1)^r i^{|x \cap z|} X^x Z^z,

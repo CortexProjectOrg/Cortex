@@ -1,23 +1,102 @@
-import { Check } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { formatStudyTime } from '../lib/studyTime';
 import { StudyRow } from './ui/StudyRow';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ALL_LECTURES, FOUR_HOUR_MASTERY_PATH, LECTURE_MAP } from '../lib/curriculumCatalog';
 import { lectureRoute } from '../lib/model';
 import { useWorkspace } from '../lib/workspace';
 import { FavoriteButton } from './ui/StudyControls';
+
+const PACKS_PER_PAGE = 9;
+
 export function StudyPathView() {
   const { data, update } = useWorkspace();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const packs = FOUR_HOUR_MASTERY_PATH.packs;
+  const pageCount = Math.max(1, Math.ceil(packs.length / PACKS_PER_PAGE));
+  const currentPackNumber = data.studyPlan.currentWeek;
+  const currentPackPage = Math.min(
+    pageCount - 1,
+    Math.max(0, Math.floor((currentPackNumber - 1) / PACKS_PER_PAGE))
+  );
+
+  const pageParam = searchParams.get('page');
+  const parsedPage = pageParam && /^\d+$/.test(pageParam) ? Number.parseInt(pageParam, 10) : NaN;
+  const showAll = pageParam === 'all';
+  const activePage = showAll
+    ? null
+    : parsedPage >= 1 && parsedPage <= pageCount
+      ? parsedPage - 1
+      : currentPackPage;
+
+  const visiblePacks =
+    activePage === null ? packs : packs.slice(activePage * PACKS_PER_PAGE, (activePage + 1) * PACKS_PER_PAGE);
+
+  const setPackPage = (next: number | 'all', scrollTop = false) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (next === 'all') {
+      nextParams.set('page', 'all');
+    } else {
+      nextParams.set('page', String(next + 1));
+    }
+    setSearchParams(nextParams, { replace: false });
+    if (scrollTop) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const pageLabel = (pageIdx: number) => {
+    const startPack = packs[pageIdx * PACKS_PER_PAGE]?.packNumber ?? pageIdx * PACKS_PER_PAGE + 1;
+    const endPack =
+      packs[Math.min(packs.length, (pageIdx + 1) * PACKS_PER_PAGE) - 1]?.packNumber ?? startPack;
+    return `Packs ${startPack}–${endPack}`;
+  };
+
   return (
     <div className="page study-path-page">
       <div className="page-title-row">
         <h1>Study path</h1>
         <span className="subtle">
-          {FOUR_HOUR_MASTERY_PATH.packs.length} packs · {ALL_LECTURES.length} lectures
+          {activePage === null ? `${packs.length} packs` : `${pageLabel(activePage)} of ${packs.length}`} ·{' '}
+          {ALL_LECTURES.length} lectures
         </span>
       </div>
+      {pageCount > 1 && (
+        <div className="study-path-toolbar">
+          <div className="filter-tabs" role="group" aria-label="Study path pack pages">
+            {Array.from({ length: pageCount }, (_, pageIdx) => (
+              <button
+                key={pageIdx}
+                type="button"
+                className={activePage === pageIdx ? 'active' : ''}
+                aria-pressed={activePage === pageIdx}
+                onClick={() => setPackPage(pageIdx)}
+              >
+                {pageLabel(pageIdx)}
+              </button>
+            ))}
+            <button
+              type="button"
+              className={showAll ? 'active' : ''}
+              aria-pressed={showAll}
+              onClick={() => setPackPage('all')}
+            >
+              All ({packs.length})
+            </button>
+          </div>
+          {activePage !== null && activePage !== currentPackPage && (
+            <button
+              type="button"
+              className="button secondary small"
+              onClick={() => setPackPage(currentPackPage)}
+            >
+              Jump to current pack (Pack {currentPackNumber})
+            </button>
+          )}
+        </div>
+      )}
       <div className="pack-grid">
-        {FOUR_HOUR_MASTERY_PATH.packs.map((pack) => {
+        {visiblePacks.map((pack) => {
           const count = pack.lectureIds.filter((id) => data.completedLectures.includes(id)).length;
           const current = pack.packNumber === data.studyPlan.currentWeek;
           return (
@@ -74,6 +153,37 @@ export function StudyPathView() {
           );
         })}
       </div>
+      {pageCount > 1 && activePage !== null && (
+        <div className="reader-pagination" style={{ marginTop: '28px' }}>
+          {activePage > 0 ? (
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => setPackPage(activePage - 1, true)}
+            >
+              <ArrowLeft size={16} /> Previous ({pageLabel(activePage - 1)})
+            </button>
+          ) : (
+            <span />
+          )}
+          <span className="subtle">
+            Page {activePage + 1} of {pageCount}
+          </span>
+          {activePage < pageCount - 1 ? (
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => setPackPage(activePage + 1, true)}
+            >
+              Next ({pageLabel(activePage + 1)}) <ArrowRight size={16} />
+            </button>
+          ) : (
+            <button type="button" className="button secondary" onClick={() => setPackPage('all', true)}>
+              View all {packs.length} packs
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { ArrowUpRight, FileText } from 'lucide-react';
 import type { Element, Root, RootContent } from 'hast';
-import type { ComponentPropsWithoutRef, ReactNode } from 'react';
+import { memo, useMemo, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import ReactMarkdown, { type ExtraProps, type Options } from 'react-markdown';
 import { Link } from 'react-router-dom';
 import rehypeKatex from 'rehype-katex';
@@ -82,7 +82,9 @@ function rehypeInsertSections(insertions: readonly MarkdownInsertion[]) {
   };
 }
 
-export function MarkdownView({
+const REMARK_PLUGINS: NonNullable<Options['remarkPlugins']> = [remarkGfm, remarkMath, remarkMathBlocks];
+
+export const MarkdownView = memo(function MarkdownView({
   source,
   doc,
   className = '',
@@ -90,153 +92,154 @@ export function MarkdownView({
   insertions
 }: MarkdownViewProps) {
   const { openPaper } = usePdfViewer();
-  const normalizedSource = normalizeMathBlockFences(source);
-  const rehypePlugins: NonNullable<Options['rehypePlugins']> = [rehypeSlug, rehypeKatex];
-  if (insertions?.length) rehypePlugins.push([rehypeInsertSections, insertions]);
+  const normalizedSource = useMemo(() => normalizeMathBlockFences(source), [source]);
+  const rehypePlugins = useMemo<NonNullable<Options['rehypePlugins']>>(() => {
+    const plugins: NonNullable<Options['rehypePlugins']> = [rehypeSlug, rehypeKatex];
+    if (insertions?.length) plugins.push([rehypeInsertSections, insertions]);
+    return plugins;
+  }, [insertions]);
 
-  return (
-    <div className={`markdown ${className}`}>
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath, remarkMathBlocks]}
-        rehypePlugins={rehypePlugins}
-        components={{
-          div: MarkdownDiv,
-          details({
-            node: _node,
-            className: detailClass,
-            'data-math-proof': isProof,
-            open,
-            children,
-            ...rest
-          }: ComponentPropsWithoutRef<'details'> & ExtraProps & { 'data-math-proof'?: string }) {
-            if (isProof === 'true') {
-              return (
-                <ProofDisclosure className={detailClass} {...rest}>
-                  {children}
-                </ProofDisclosure>
-              );
-            }
+  const components = useMemo<NonNullable<Options['components']>>(
+    () => ({
+      div: MarkdownDiv,
+      details({
+        node: _node,
+        className: detailClass,
+        'data-math-proof': isProof,
+        open,
+        children,
+        ...rest
+      }: ComponentPropsWithoutRef<'details'> & ExtraProps & { 'data-math-proof'?: string }) {
+        if (isProof === 'true') {
+          return (
+            <ProofDisclosure className={detailClass} {...rest}>
+              {children}
+            </ProofDisclosure>
+          );
+        }
+        return (
+          <details className={detailClass} open={open} {...rest}>
+            {children}
+          </details>
+        );
+      },
+      summary({
+        node: _node,
+        className: summaryClass,
+        children,
+        ...rest
+      }: ComponentPropsWithoutRef<'summary'> & ExtraProps) {
+        if (typeof summaryClass === 'string' && summaryClass.includes('math-proof-summary')) {
+          return (
+            <ProofSummary className={summaryClass} {...rest}>
+              {children}
+            </ProofSummary>
+          );
+        }
+        return (
+          <summary className={summaryClass} {...rest}>
+            {children}
+          </summary>
+        );
+      },
+      img({ src, alt }) {
+        return allowImages ? <img src={src} alt={alt || ''} /> : <span>{alt || 'Image omitted'}</span>;
+      },
+      a({ href = '', children }) {
+        const target = doc?.links[href];
+        if (target?.kind === 'unavailable') {
+          return (
+            <span className="local-reference" title="This reference belongs to the local Markdown notebook">
+              {children}
+            </span>
+          );
+        }
+        if (target && ['document', 'notes', 'path', 'progress'].includes(target.kind)) {
+          return <Link to={target.href}>{children}</Link>;
+        }
+        if (href.startsWith('#')) {
+          return (
+            <a
+              href={href}
+              onClick={(event) => {
+                event.preventDefault();
+                document
+                  .getElementById(decodeURIComponent(href.slice(1)))
+                  ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
+            >
+              {children}
+            </a>
+          );
+        }
+        const url = target?.href ?? href;
+        if (/^https?:/.test(url)) {
+          const paper = resolvePaperUrls(url, undefined, String(children));
+          if (paper) {
             return (
-              <details className={detailClass} open={open} {...rest}>
-                {children}
-              </details>
-            );
-          },
-          summary({
-            node: _node,
-            className: summaryClass,
-            children,
-            ...rest
-          }: ComponentPropsWithoutRef<'summary'> & ExtraProps) {
-            if (typeof summaryClass === 'string' && summaryClass.includes('math-proof-summary')) {
-              return (
-                <ProofSummary className={summaryClass} {...rest}>
-                  {children}
-                </ProofSummary>
-              );
-            }
-            return (
-              <summary className={summaryClass} {...rest}>
-                {children}
-              </summary>
-            );
-          },
-          img({ src, alt }) {
-            return allowImages ? <img src={src} alt={alt || ''} /> : <span>{alt || 'Image omitted'}</span>;
-          },
-          a({ href = '', children }) {
-            const target = doc?.links[href];
-            if (target?.kind === 'unavailable') {
-              return (
-                <span
-                  className="local-reference"
-                  title="This reference belongs to the local Markdown notebook"
-                >
-                  {children}
-                </span>
-              );
-            }
-            if (target && ['document', 'notes', 'path', 'progress'].includes(target.kind)) {
-              return <Link to={target.href}>{children}</Link>;
-            }
-            if (href.startsWith('#')) {
-              return (
-                <a
-                  href={href}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    document
-                      .getElementById(decodeURIComponent(href.slice(1)))
-                      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                  }}
-                >
-                  {children}
-                </a>
-              );
-            }
-            const url = target?.href ?? href;
-            if (/^https?:/.test(url)) {
-              const paper = resolvePaperUrls(url, undefined, String(children));
-              if (paper) {
-                return (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                    <a href={url} target="_blank" rel="noreferrer">
-                      {children}
-                      <ArrowUpRight className="external-mark" size={12} aria-hidden="true" />
-                    </a>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        openPaper(paper);
-                      }}
-                      style={{
-                        background: 'var(--soft)',
-                        border: '1px solid var(--line)',
-                        borderRadius: '4px',
-                        padding: '1px 5px',
-                        fontSize: '10px',
-                        fontWeight: 650,
-                        color: 'var(--accent)',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '3px',
-                        lineHeight: 1.4
-                      }}
-                      title="Open paper in embedded PDF viewer"
-                    >
-                      <FileText size={10} />
-                      <span>PDF</span>
-                    </button>
-                  </span>
-                );
-              }
-
-              return (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                 <a href={url} target="_blank" rel="noreferrer">
                   {children}
                   <ArrowUpRight className="external-mark" size={12} aria-hidden="true" />
                 </a>
-              );
-            }
-            return <a href={url}>{children}</a>;
-          },
-          table({ children }) {
-            return (
-              <div className="table-scroll">
-                <table>{children}</table>
-              </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openPaper(paper);
+                  }}
+                  style={{
+                    background: 'var(--soft)',
+                    border: '1px solid var(--line)',
+                    borderRadius: '4px',
+                    padding: '1px 5px',
+                    fontSize: '10px',
+                    fontWeight: 650,
+                    color: 'var(--accent)',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '3px',
+                    lineHeight: 1.4
+                  }}
+                  title="Open paper in embedded PDF viewer"
+                >
+                  <FileText size={10} />
+                  <span>PDF</span>
+                </button>
+              </span>
             );
-          },
-          pre({ children }) {
-            return <pre tabIndex={0}>{children}</pre>;
           }
-        }}
-      >
+
+          return (
+            <a href={url} target="_blank" rel="noreferrer">
+              {children}
+              <ArrowUpRight className="external-mark" size={12} aria-hidden="true" />
+            </a>
+          );
+        }
+        return <a href={url}>{children}</a>;
+      },
+      table({ children }) {
+        return (
+          <div className="table-scroll">
+            <table>{children}</table>
+          </div>
+        );
+      },
+      pre({ children }) {
+        return <pre tabIndex={0}>{children}</pre>;
+      }
+    }),
+    [allowImages, doc, openPaper]
+  );
+
+  return (
+    <div className={`markdown ${className}`}>
+      <ReactMarkdown remarkPlugins={REMARK_PLUGINS} rehypePlugins={rehypePlugins} components={components}>
         {normalizedSource}
       </ReactMarkdown>
     </div>
   );
-}
+});
