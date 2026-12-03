@@ -1,5 +1,14 @@
 import { diagram, view, visualView } from './DiagramWidget';
-import { basisTransformSvg, cyclicPauliSvg, phasorCircleSvg, signedAreaSvg } from './diagramGraphics';
+import {
+  basisTransformSvg,
+  cyclicPauliSvg,
+  homomorphismKernelSvg,
+  morphismHierarchySvg,
+  phasorCircleSvg,
+  quotientFactorizationSvg,
+  signedAreaSvg,
+  similarityDiagramSvg
+} from './diagramGraphics';
 
 export const FOUNDATION_DIAGRAMS = {
   'L04-vector-spaces-finite-fields': diagram(
@@ -237,6 +246,46 @@ export const FOUNDATION_DIAGRAMS = {
       'Adding 3y undoes adding 2y because 2 + 3 = 0 in F₅.',
       ['T₃(x, y) = (x + 3y, y)', '(0, 2)', '→', '(1, 2)'],
       ['Fixed direction', 'All (x, 0)']
+    )
+  ),
+  'L109-group-homomorphisms-kernels': diagram(
+    'Kernel collapse across equal fibers',
+    visualView(
+      'Doubling modulo 6',
+      'Zero and 3 map to 0, while 1 and 4 share output 2.',
+      homomorphismKernelSvg(),
+      ['Kernel ker(φ)', '{0, 3}'],
+      ['Image im(φ)', '{0, 2, 4}']
+    )
+  ),
+  'L110-isomorphisms-quotient-groups': diagram(
+    'Factor through ker(φ)',
+    visualView(
+      'First Isomorphism Theorem',
+      'Projecting mod ker(φ) turns any epimorphism into a bijection.',
+      quotientFactorizationSvg(),
+      ['Projection', 'G → G / ker(φ)'],
+      ['Induced map', 'G / ker(φ) ≅ im(φ)']
+    )
+  ),
+  'L111-endomorphisms-automorphisms-actions': diagram(
+    'Self-maps vs invertible symmetries',
+    visualView(
+      'Morphism taxonomy',
+      'Automorphisms sit where invertible bijectivity meets self-maps A → A.',
+      morphismHierarchySvg(true),
+      ['End(G)', 'All structure-preserving A → A'],
+      ['Aut(G)', 'Bijective elements of End(G)']
+    )
+  ),
+  'L112-linear-isomorphisms-similarity': diagram(
+    'Change of basis is matrix conjugation',
+    visualView(
+      'Basis conjugation square',
+      'A and P⁻¹AP act identically once coordinates transform by P.',
+      similarityDiagramSvg(),
+      ['Linear map', 'T : V → V'],
+      ['Conjugation', 'A ↦ P⁻¹ A P']
     )
   )
 };

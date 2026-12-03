@@ -166,21 +166,23 @@ export function StudyPathRoadmapSvg({
   onSelectPack: (packNumber: number, pageIndex: number) => void;
 }) {
   const packs = FOUR_HOUR_MASTERY_PATH.packs;
-  const cols = 9;
+  const cols = packs.length === 28 ? 7 : 9;
+  const rows = Math.ceil(packs.length / cols);
   const tileW = 46;
   const tileH = 28;
   const gap = 8;
+  const svgHeight = 14 + rows * (tileH + 7);
 
   return (
-    <section className="nonlecture-visual-card" aria-label="27-pack study roadmap overview">
+    <section className="nonlecture-visual-card" aria-label={`${packs.length}-pack study roadmap overview`}>
       <div className="nonlecture-visual-head">
         <div>
-          <strong>27-Pack mastery roadmap</strong>
+          <strong>{packs.length}-Pack mastery roadmap</strong>
           <small>Select any pack tile to jump straight to its page</small>
         </div>
         <small>Highlighted = Current pack</small>
       </div>
-      <div className="roadmap-grid" role="list" aria-label="Study packs 1 to 27">
+      <div className="roadmap-grid" role="list" aria-label={`Study packs 1 to ${packs.length}`}>
         {packs.map((pack, idx) => {
           const done = pack.lectureIds.filter((id) => completedIds.has(id)).length;
           const full = done === pack.lectureIds.length && done > 0;
@@ -204,7 +206,7 @@ export function StudyPathRoadmapSvg({
       </div>
       <svg
         className="nonlecture-svg"
-        viewBox={`0 0 ${cols * (tileW + gap) + 8} 112`}
+        viewBox={`0 0 ${cols * (tileW + gap) + 8} ${svgHeight}`}
         role="img"
         aria-label={`Progression strip for ${packs.length} study packs`}
       >

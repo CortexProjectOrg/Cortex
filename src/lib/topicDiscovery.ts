@@ -128,8 +128,10 @@ export function matchesStudyQuery(query: string, ...values: string[]): boolean {
 
 const TOPIC_KEYWORDS: Record<string, string> = {
   'math-foundations': 'sets maps functions bijections inverse proofs',
-  'abstract-algebra': 'groups modular arithmetic finite fields gf2 gfp',
-  'linear-algebra': 'vector spaces linear maps eigenvalues eigenvectors hilbert inner product',
+  'abstract-algebra':
+    'groups modular arithmetic finite fields gf2 gfp homomorphism monomorphism epimorphism isomorphism endomorphism automorphism kernel normal subgroup quotient cayley',
+  'linear-algebra':
+    'vector spaces linear maps eigenvalues eigenvectors hilbert inner product linear isomorphism similarity frobenius',
   'symplectic-geometry': 'symplectic bilinear forms sp2n transvections',
   'graph-algorithms': 'graph isomorphism partition refinement backtracking canonical labeling',
   'quantum-essentials': 'qubits unitary gates entanglement density matrix mixed states universal gate set',
