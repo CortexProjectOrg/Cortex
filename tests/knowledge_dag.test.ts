@@ -24,10 +24,10 @@ import { buildTopicMacroGraph, findLearningPath } from '../src/lib/knowledgeGrap
 describe('Knowledge DAG & Dependency Tree Invariants', () => {
   const dag = getKnowledgeDAG();
 
-  it('contains all 108 lectures as graph nodes', () => {
-    expect(dag.nodes.size).toBe(108);
-    expect(dag.nodeList.length).toBe(108);
-    expect(ALL_LECTURES.length).toBe(108);
+  it('contains all 112 lectures as graph nodes', () => {
+    expect(dag.nodes.size).toBe(112);
+    expect(dag.nodeList.length).toBe(112);
+    expect(ALL_LECTURES.length).toBe(112);
     expect(dag.layers.some((layer) => /^Tier \d+$/.test(layer.title))).toBe(false);
 
     ALL_LECTURES.forEach((l) => {
@@ -42,11 +42,11 @@ describe('Knowledge DAG & Dependency Tree Invariants', () => {
   it('strictly satisfies the DAG condition: Kahn algorithm detects ZERO cycles', () => {
     expect(dag.isAcyclic).toBe(true);
     expect(dag.cycleNodes).toBeUndefined();
-    expect(dag.topologicalOrder.length).toBe(108);
+    expect(dag.topologicalOrder.length).toBe(112);
 
     // Verify all unique nodes appear in topological order
     const topoSet = new Set(dag.topologicalOrder);
-    expect(topoSet.size).toBe(108);
+    expect(topoSet.size).toBe(112);
   });
 
   it.each([
@@ -512,7 +512,7 @@ describe('Knowledge DAG & Dependency Tree Invariants', () => {
     it('expands full dependency tree from any node including ancestors and descendants', () => {
       const rootId = 'L01-sets-maps-proofs';
       const rootTree = expandFullTreeFromNode(rootId, dag);
-      expect(rootTree.size).toBe(108); // Root unlocks all 107 other lectures
+      expect(rootTree.size).toBe(112); // Root unlocks all 111 other lectures
 
       const intermediateId = 'L03-finite-fields-gf2-gfp';
       const intermediateTree = expandFullTreeFromNode(intermediateId, dag);

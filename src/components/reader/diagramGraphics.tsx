@@ -298,3 +298,88 @@ export function butterfly4Svg(outputs: readonly string[], label: string) {
     />
   );
 }
+
+export function homomorphismKernelSvg() {
+  return () => (
+    <NetworkGraphSvg
+      label="Homomorphism collapsing kernel {0, 3} into identity coset"
+      height={216}
+      nodes={[
+        { id: 'z0', x: 80, y: 32, label: '0 ∈ ker', highlight: 'secondary' },
+        { id: 'z3', x: 80, y: 80, label: '3 ∈ ker', highlight: 'secondary' },
+        { id: 'z1', x: 80, y: 136, label: '1', highlight: 'primary' },
+        { id: 'z4', x: 80, y: 184, label: '4', highlight: 'primary' },
+        { id: 'out0', x: 280, y: 56, label: 'im 0', highlight: 'secondary' },
+        { id: 'out2', x: 280, y: 160, label: 'im 2', highlight: 'primary' }
+      ]}
+      edges={[
+        { from: 0, to: 4, label: 'φ(0)=0', active: true },
+        { from: 1, to: 4, label: 'φ(3)=0', active: true },
+        { from: 2, to: 5, label: 'φ(1)=2', active: true },
+        { from: 3, to: 5, label: 'φ(4)=2', active: true }
+      ]}
+    />
+  );
+}
+
+export function quotientFactorizationSvg() {
+  return () => (
+    <NetworkGraphSvg
+      label="First Isomorphism Theorem triangle G -> G/ker(phi) ~= im(phi)"
+      height={185}
+      nodes={[
+        { id: 'g', x: 75, y: 48, label: 'G (Z/6Z)', highlight: 'primary' },
+        { id: 'im', x: 285, y: 48, label: 'im(φ)', highlight: 'secondary' },
+        { id: 'q', x: 180, y: 142, label: 'G / ker(φ)', highlight: 'primary' }
+      ]}
+      edges={[
+        { from: 0, to: 1, label: 'φ', active: true },
+        { from: 0, to: 2, label: 'π (mod K)' },
+        { from: 2, to: 1, label: 'φ̄ (≅)', active: true }
+      ]}
+    />
+  );
+}
+
+export function morphismHierarchySvg(invertible: boolean) {
+  return () => (
+    <MatrixGridSvg
+      label="Classification of structure-preserving maps by domain and bijectivity"
+      rowHeaders={['General A→B', 'Self A→A']}
+      colHeaders={['Preserves op', 'Injective', 'Bijective']}
+      rows={[
+        [
+          { text: 'Homo', tone: 'primary' },
+          { text: 'Mono', tone: 'primary' },
+          { text: 'Iso (≅)', tone: invertible ? 'secondary' : 'primary' }
+        ],
+        [
+          { text: 'Endo', tone: 'primary' },
+          { text: 'Endo (1-1)', tone: 'none' },
+          { text: 'Auto (Aut)', tone: invertible ? 'secondary' : 'primary' }
+        ]
+      ]}
+    />
+  );
+}
+
+export function similarityDiagramSvg() {
+  return () => (
+    <NetworkGraphSvg
+      label="Change of basis matrix P^-1 A P conjugating endomorphism T"
+      height={175}
+      nodes={[
+        { id: 'vb', x: 75, y: 48, label: 'Fⁿ (B)', highlight: 'primary' },
+        { id: 'wb', x: 285, y: 48, label: 'Fⁿ (B)', highlight: 'primary' },
+        { id: 'vc', x: 75, y: 132, label: 'Fⁿ (C)', highlight: 'secondary' },
+        { id: 'wc', x: 285, y: 132, label: 'Fⁿ (C)', highlight: 'secondary' }
+      ]}
+      edges={[
+        { from: 0, to: 1, label: 'A', active: true },
+        { from: 2, to: 3, label: 'P⁻¹AP', active: true },
+        { from: 2, to: 0, label: 'P' },
+        { from: 3, to: 1, label: 'P' }
+      ]}
+    />
+  );
+}

@@ -50,7 +50,7 @@ export function StudyPathView() {
     const startPack = packs[pageIdx * PACKS_PER_PAGE]?.packNumber ?? pageIdx * PACKS_PER_PAGE + 1;
     const endPack =
       packs[Math.min(packs.length, (pageIdx + 1) * PACKS_PER_PAGE) - 1]?.packNumber ?? startPack;
-    return `Packs ${startPack}–${endPack}`;
+    return startPack === endPack ? `Pack ${startPack}` : `Packs ${startPack}–${endPack}`;
   };
 
   return (

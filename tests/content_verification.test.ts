@@ -14,8 +14,8 @@ import {
 import { CURRENT_LECTURE_EDITION } from '../shared/ink';
 
 describe('Curriculum structure and rendering inputs', () => {
-  it('validates all 108 lectures have required theory and worked-example fields', () => {
-    expect(ALL_LECTURES.length).toBe(108);
+  it('validates all 112 lectures have required theory and worked-example fields', () => {
+    expect(ALL_LECTURES.length).toBe(112);
 
     ALL_LECTURES.forEach((lec) => {
       // Basic lecture identification and metadata
@@ -99,11 +99,11 @@ describe('Curriculum structure and rendering inputs', () => {
       });
     });
 
-    expect(assignedIds.size).toBe(108);
+    expect(assignedIds.size).toBe(112);
   });
 
-  it('validates 27 mastery packs partition the syllabus into 4 consecutive slots', () => {
-    expect(MASTERY_PACKS.length).toBe(27);
+  it('validates 28 mastery packs partition the syllabus into 4 consecutive slots', () => {
+    expect(MASTERY_PACKS.length).toBe(28);
     const seenLectures = new Set<string>();
 
     MASTERY_PACKS.forEach((pack, pIdx) => {
@@ -121,7 +121,7 @@ describe('Curriculum structure and rendering inputs', () => {
       });
     });
 
-    expect(seenLectures.size).toBe(108);
+    expect(seenLectures.size).toBe(112);
   });
 
   it('validates all reference shelf documents parse cleanly with valid internal links', () => {

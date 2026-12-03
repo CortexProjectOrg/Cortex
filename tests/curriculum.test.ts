@@ -14,19 +14,19 @@ describe('Curriculum Structure & Academic Invariants', () => {
     });
 
     const totalTopicLectures = TOPICS.reduce((acc, t) => acc + t.lectureIds.length, 0);
-    expect(totalTopicLectures).toBe(108);
+    expect(totalTopicLectures).toBe(112);
   });
 
-  it('contains exactly 108 lectures across the curriculum', () => {
-    expect(ALL_LECTURES.length).toBe(108);
-    expect(LECTURE_MAP.size).toBe(108);
+  it('contains all 112 lectures across the curriculum', () => {
+    expect(ALL_LECTURES.length).toBe(112);
+    expect(LECTURE_MAP.size).toBe(112);
 
     const uniqueIds = new Set(ALL_LECTURES.map((l) => l.id));
-    expect(uniqueIds.size).toBe(108);
+    expect(uniqueIds.size).toBe(112);
   });
 
-  it('organizes lectures into 27 study packs with 4 slots each', () => {
-    expect(MASTERY_PACKS.length).toBe(27);
+  it('organizes lectures into 28 study packs with 4 slots each', () => {
+    expect(MASTERY_PACKS.length).toBe(28);
 
     MASTERY_PACKS.forEach((pack, packIndex) => {
       expect(pack.packNumber).toBe(packIndex + 1);

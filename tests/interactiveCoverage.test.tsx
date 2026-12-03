@@ -15,10 +15,10 @@ import {
 
 afterEach(cleanup);
 
-describe('108/108 interactive widgets & site-wide graphical coverage', () => {
+describe('112/112 interactive widgets & site-wide graphical coverage', () => {
   it('provides an interactive practice widget for every single lecture across all 26 topics', () => {
     expect(TOPICS.length).toBe(26);
-    expect(ALL_LECTURES.length).toBe(108);
+    expect(ALL_LECTURES.length).toBe(112);
     expect(Object.keys(LECTURE_WIDGETS).sort()).toEqual(ALL_LECTURES.map((l) => l.id).sort());
   });
 
@@ -107,7 +107,7 @@ describe('108/108 interactive widgets & site-wide graphical coverage', () => {
     );
     expect(screen.getByRole('img', { name: /Subfield progress across/ })).toBeTruthy();
     expect(screen.getByRole('img', { name: /Horizontal bar chart comparing lecture counts/ })).toBeTruthy();
-    expect(screen.getByRole('img', { name: /Progression strip for 27 study packs/ })).toBeTruthy();
+    expect(screen.getByRole('img', { name: /Progression strip for 28 study packs/ })).toBeTruthy();
     expect(screen.getByRole('img', { name: /Four-stage pipeline/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /P12/ }));
     expect(onSelectPack).toHaveBeenCalledWith(12, 1);
@@ -118,5 +118,34 @@ describe('108/108 interactive widgets & site-wide graphical coverage', () => {
     expect(details.open).toBe(false);
     fireEvent.click(details.querySelector('summary')!);
     expect(container.querySelector('svg[role="img"]')).toBeTruthy();
+  });
+
+  it('covers homomorphisms, isomorphisms, endomorphisms, and automorphisms in L109-L112 with domain-general widgets', () => {
+    const forbidden = /quantum|qubit|pauli|clifford|stabilizer/i;
+    const morphismIds = [
+      'L109-group-homomorphisms-kernels',
+      'L110-isomorphisms-quotient-groups',
+      'L111-endomorphisms-automorphisms-actions',
+      'L112-linear-isomorphisms-similarity'
+    ];
+    const topicById = new Map(TOPICS.map((t) => [t.id, t]));
+    expect(topicById.get('abstract-algebra')?.lectureIds).toEqual(
+      expect.arrayContaining(morphismIds.slice(0, 3))
+    );
+    expect(topicById.get('linear-algebra')?.lectureIds).toContain(morphismIds[3]);
+
+    for (const id of morphismIds) {
+      const { container, unmount } = render(<LectureWidget lectureId={id} kind="practice" />);
+      fireEvent.click(container.querySelector('summary')!);
+      expect(container.querySelectorAll('svg[role="img"]').length).toBeGreaterThanOrEqual(1);
+      expect(container.textContent).not.toMatch(forbidden);
+      unmount();
+    }
+
+    render(<LectureWidget lectureId="L109-group-homomorphisms-kernels" kind="practice" />);
+    fireEvent.click(screen.getByText(/^Explore:/));
+    expect(screen.getByText('Kernel ker(φ)').parentElement?.textContent).toContain('{0, 3}');
+    fireEvent.change(screen.getByRole('slider', { name: 'Multiplier k' }), { target: { value: '1' } });
+    expect(screen.getByText('Morphism class').parentElement?.textContent).toContain('Isomorphism');
   });
 });
