@@ -7,6 +7,7 @@ import { CURRICULUM_WIDGETS } from './CurriculumWidgets';
 import { FOUNDATION_WIDGETS } from './FoundationWidgets';
 import { HAMILTONIAN_KRYLOV_WIDGETS } from './HamiltonianKrylovWidgets';
 import { MATH_PROB_DYNAMICS_COMPLEXITY_WIDGETS } from './MathProbDynamicsComplexityWidgets';
+import { MORPHISM_WIDGETS } from './MorphismWidgets';
 import { PAULI_CLIFFORD_WIDGETS } from './PauliCliffordWidgets';
 import { PROOFS_PHYSICS_QEC_NOISE_WIDGETS } from './ProofsPhysicsQecNoiseWidgets';
 import { QUANTUM_PRACTICE_WIDGETS } from './QuantumPracticeWidgets';
@@ -35,7 +36,8 @@ const widgets = {
   ...PROOFS_PHYSICS_QEC_NOISE_WIDGETS,
   ...CURRICULUM_WIDGETS,
   ...COMPUTING_PRACTICE_WIDGETS,
-  ...MATH_PROB_DYNAMICS_COMPLEXITY_WIDGETS
+  ...MATH_PROB_DYNAMICS_COMPLEXITY_WIDGETS,
+  ...MORPHISM_WIDGETS
 };
 export const LECTURE_WIDGETS: Record<string, keyof typeof widgets> = {
   'L01-sets-maps-proofs': 'maps',
@@ -145,7 +147,11 @@ export const LECTURE_WIDGETS: Record<string, keyof typeof widgets> = {
   'L105-bqp-circuit-complexity': 'bqpCircuit',
   'L106-qma-local-hamiltonian': 'qmaWitness',
   'L107-strong-weak-simulation': 'strongWeakSim',
-  'L108-hamiltonian-simulation-cost': 'trotterBudget'
+  'L108-hamiltonian-simulation-cost': 'trotterBudget',
+  'L109-group-homomorphisms-kernels': 'homomorphismKernel',
+  'L110-isomorphisms-quotient-groups': 'quotientIso',
+  'L111-endomorphisms-automorphisms-actions': 'endoAuto',
+  'L112-linear-isomorphisms-similarity': 'ringLinearMorphism'
 };
 
 function WidgetSession({ spec: { title, Component, check } }: { spec: WidgetSpec }) {

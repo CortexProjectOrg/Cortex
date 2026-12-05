@@ -119,7 +119,7 @@ describe('Reader typography and pagination', () => {
     expect(container.textContent).toContain('Pack 10:');
     expect(container.textContent).not.toContain('Pack 1:');
 
-    fireEvent.click(screen.getByRole('button', { name: /^All \(27\)$/i }));
-    expect(container.querySelectorAll('.pack-card').length).toBe(27);
+    fireEvent.click(screen.getByRole('button', { name: /^All \(28\)$/i }));
+    expect(container.querySelectorAll('.pack-card').length).toBe(28);
   });
 });

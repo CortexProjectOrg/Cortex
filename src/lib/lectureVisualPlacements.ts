@@ -227,7 +227,11 @@ const locations: Partial<Record<string, Partial<Record<LectureVisualKind, Locati
   'L105-bqp-circuit-complexity': { practice: example, diagram: example },
   'L106-qma-local-hamiltonian': { practice: example, diagram: example },
   'L107-strong-weak-simulation': { practice: example, diagram: example },
-  'L108-hamiltonian-simulation-cost': { practice: example }
+  'L108-hamiltonian-simulation-cost': { practice: example },
+  'L109-group-homomorphisms-kernels': { practice: example, diagram: example },
+  'L110-isomorphisms-quotient-groups': { practice: example, diagram: example },
+  'L111-endomorphisms-automorphisms-actions': { practice: example, diagram: example },
+  'L112-linear-isomorphisms-similarity': { practice: example, diagram: example }
 };
 
 const revisionFiveLocations: typeof locations = {

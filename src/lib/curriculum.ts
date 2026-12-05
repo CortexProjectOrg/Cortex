@@ -286,6 +286,7 @@ export const LEGACY_TOPICS: Topic[] = [
 // Detailed metadata with full theoretical citations for key lectures
 import { FULL_LECTURES_RECORD } from './curriculumData';
 import { CURRENT_LECTURE_EDITION } from '../../shared/ink';
+import { MORPHISM_LECTURES } from './morphismLessons';
 import { CLASSICAL_COMPLEXITY_PACK } from './classicalComplexityLessons';
 import { COMPUTATIONAL_MATH } from './computationalMathLessons';
 import { CURRICULUM_REVISIONS } from './curriculumRevisions';
@@ -396,10 +397,32 @@ const NEW_PACKS = [
   QUANTUM_ALGORITHMS,
   QUANTUM_COMPLEXITY
 ];
-export const TOPICS: Topic[] = [
-  ...REVISION_FIVE_TOPICS,
-  ...NEW_PACKS.map(({ topic }, index) => ({ ...topic, number: REVISION_FIVE_TOPICS.length + index + 1 }))
-];
+export const TOPICS: Topic[] = [...REVISION_FIVE_TOPICS, ...NEW_PACKS.map(({ topic }) => topic)].map(
+  (topic, index) => {
+    const base = { ...topic, number: index + 1 };
+    if (base.id === 'abstract-algebra') {
+      return {
+        ...base,
+        subtitle: 'Groups, Fields, Homomorphisms, Isomorphisms, and Automorphisms',
+        description:
+          'Groups, modular arithmetic, finite fields GF(2) and GF(p), homomorphisms, quotient groups, isomorphism theorems, and automorphisms.',
+        lectureIds: [
+          ...base.lectureIds,
+          'L109-group-homomorphisms-kernels',
+          'L110-isomorphisms-quotient-groups',
+          'L111-endomorphisms-automorphisms-actions'
+        ]
+      };
+    }
+    if (base.id === 'linear-algebra') {
+      return {
+        ...base,
+        lectureIds: [...base.lectureIds, 'L112-linear-isomorphisms-similarity']
+      };
+    }
+    return base;
+  }
+);
 
 export const LEGACY_LECTURE_MAP = new Map(Object.values(FULL_LECTURES_RECORD).map((l) => [l.id, l]));
 const SPECIALIZED_TITLES: Record<string, string> = {
@@ -484,7 +507,7 @@ const REVISION_SIX_LECTURES = [
 export const REVISION_SEVEN_LECTURES = REVISION_SIX_LECTURES.map(reviseLecture);
 
 export function getAllLectures(): Lecture[] {
-  return REVISION_SEVEN_LECTURES.map(reviseLectureEditionEight);
+  return [...REVISION_SEVEN_LECTURES.map(reviseLectureEditionEight), ...MORPHISM_LECTURES];
 }
 
 export const ALL_LECTURES = getAllLectures();
@@ -806,6 +829,15 @@ const tracks = [
       'L106-qma-local-hamiltonian',
       'L107-strong-weak-simulation',
       'L108-hamiltonian-simulation-cost'
+    ]
+  },
+  {
+    id: 'homomorphisms-isomorphisms',
+    lectureIds: [
+      'L109-group-homomorphisms-kernels',
+      'L110-isomorphisms-quotient-groups',
+      'L111-endomorphisms-automorphisms-actions',
+      'L112-linear-isomorphisms-similarity'
     ]
   }
 ];
