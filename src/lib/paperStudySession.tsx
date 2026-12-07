@@ -12,6 +12,8 @@ interface ActivePaperStudy {
   evidenceStatus: EvidenceStatus;
   selected: string;
   branches: Expansions;
+  showFullTree: boolean;
+  treeView: 'tree' | 'graph';
   known: ReadonlySet<string>;
   savedNoteId: string | null;
 }
@@ -61,6 +63,8 @@ export function PaperStudySessionProvider({ children }: { children: ReactNode })
         evidenceStatus,
         selected: PAPER_TARGET_ID,
         branches: {},
+        showFullTree: true,
+        treeView: 'tree',
         known: new Set(),
         savedNoteId: null
       };

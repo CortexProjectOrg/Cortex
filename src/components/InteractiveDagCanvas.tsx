@@ -1,60 +1,67 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { GitFork, Maximize2, Minimize2, ZoomIn, ZoomOut } from 'lucide-react';
-import { computeTopDownDagLayout, expandFullTreeFromNode } from '../lib/dagLayoutEngine';
+import { computeTopDownDagLayout, expandFullTreeFromNode, type PositionedNode } from '../lib/dagLayoutEngine';
 import {
   projectCatalogStudyGraph,
   projectDirectCatalogStudyGraph,
   type KnowledgeDAG
 } from '../lib/knowledgeGraph';
-import { getReadiness } from '../lib/studyGraph';
+import { lectureRoute } from '../lib/model';
+import { getReadiness, type StudyDirection, type StudyGraph } from '../lib/studyGraph';
 import { visibleBranch, type Expansions } from '../lib/visibleBranch';
 import { CompactNode, type NodeRelation } from './graph/CompactNode';
+
 type Camera = { x: number; y: number; zoom: number };
 export type CanvasSnapshot = { open: Expansions; camera: Camera | null };
 const EMPTY_COMPLETED = new Set<string>();
-export function InteractiveDagCanvas({
-  dag,
+
+export function StudyDagCanvas<T extends { id: string; title: string }>({
+  graph,
   root,
-  completed = EMPTY_COMPLETED,
+  selectedId = root,
+  layoutMap,
+  bounds,
+  isOpen,
+  onToggle,
   onInfo,
+  getNodeLinks,
+  getNodeMeta,
+  getEdgeParents = (id) => graph.incoming.get(id) ?? [],
+  toolbarExtra,
+  limited = false,
+  seenCount,
+  ariaLabel = 'Lecture connections',
   historyEntry
 }: {
-  dag: KnowledgeDAG;
+  graph: StudyGraph;
   root: string;
-  completed?: ReadonlySet<string>;
+  selectedId?: string;
+  layoutMap: Map<string, PositionedNode<T>>;
+  bounds: { minX: number; maxX: number; minY: number; maxY: number; width: number; height: number };
+  isOpen: (id: string, d: StudyDirection) => boolean;
+  onToggle: (id: string, d: StudyDirection) => void;
   onInfo: (id: string, opener: HTMLButtonElement) => void;
-  historyEntry: CanvasSnapshot;
+  getNodeLinks?: (id: string) => { lectureTo?: string; graphTo?: string; linkLabels?: boolean };
+  getNodeMeta?: (id: string) => { relation?: NodeRelation; status?: 'completed' | 'ready' | 'locked' };
+  getEdgeParents?: (id: string) => readonly string[];
+  toolbarExtra?: ReactNode;
+  limited?: boolean;
+  seenCount?: number;
+  ariaLabel?: string;
+  historyEntry?: CanvasSnapshot;
 }) {
-  const directGraph = useMemo(() => projectDirectCatalogStudyGraph(dag), [dag]);
-  const readinessGraph = useMemo(() => projectCatalogStudyGraph(dag), [dag]);
-  const rootNode = dag.nodes.get(root);
-  const directPrereqSet = useMemo(() => new Set(rootNode?.prerequisites ?? []), [rootNode]);
-  const directUnlockSet = useMemo(() => new Set(rootNode?.unlockedLectures ?? []), [rootNode]);
-  const derivedSet = useMemo(
-    () => new Set([...(rootNode?.derivedPrerequisites ?? []), ...(rootNode?.derivedUnlocked ?? [])]),
-    [rootNode]
-  );
-  const [open, setOpen] = useState(historyEntry.open),
-    [camera, setCamera] = useState<Camera>(historyEntry.camera ?? { x: 0, y: 0, zoom: 1 });
+  const markerId = useId().replace(/:/g, '') + '-arrow';
+  const [camera, setCamera] = useState<Camera>(historyEntry?.camera ?? { x: 0, y: 0, zoom: 1 });
   const svg = useRef<SVGSVGElement>(null),
     drag = useRef<{ x: number; y: number; start: Camera } | null>(null);
-  const initial = useRef(historyEntry.camera === null);
-  const { seen, limited } = useMemo(() => visibleBranch(directGraph, root, open), [directGraph, root, open]);
-  const { layoutMap, bounds, transitiveReduction } = useMemo(
-    () =>
-      computeTopDownDagLayout(
-        [...seen].map((id) => dag.nodes.get(id)!),
-        dag,
-        { nodeWidth: 240, nodeHeight: 130, levelHeight: 186, minNodeGap: 30 }
-      ),
-    [seen, dag]
-  );
+  const initial = useRef(historyEntry ? historyEntry.camera === null : true);
+
   useLayoutEffect(() => {
     if (initial.current && svg.current) {
       const box = svg.current.getBoundingClientRect(),
-        node = layoutMap.get(root)!;
-      if (box.width) {
+        node = layoutMap.get(root);
+      if (box.width && node) {
         setCamera({
           x: box.width / 2 - node.x - node.width / 2,
           y: box.height / 2 - node.y - node.height / 2,
@@ -64,16 +71,18 @@ export function InteractiveDagCanvas({
       }
     }
   }, [root, layoutMap]);
+
   useEffect(() => {
-    historyEntry.open = open;
-    historyEntry.camera = camera;
-  }, [open, camera, historyEntry]);
+    if (historyEntry) historyEntry.camera = camera;
+  }, [camera, historyEntry]);
+
   function zoomAt(factor: number, x: number, y: number) {
     setCamera((c) => {
       const zoom = Math.min(2.5, Math.max(0.1, c.zoom * factor));
       return { zoom, x: x - ((x - c.x) * zoom) / c.zoom, y: y - ((y - c.y) * zoom) / c.zoom };
     });
   }
+
   useEffect(() => {
     const el = svg.current;
     if (!el) return;
@@ -85,6 +94,7 @@ export function InteractiveDagCanvas({
     el.addEventListener('wheel', wheel, { passive: false });
     return () => el.removeEventListener('wheel', wheel);
   }, []);
+
   function fit() {
     const box = svg.current!.getBoundingClientRect();
     const zoom = Math.min(1.2, (box.width - 32) / bounds.width, (box.height - 32) / bounds.height);
@@ -95,13 +105,7 @@ export function InteractiveDagCanvas({
         y: box.height / 2 - (bounds.minY + bounds.height / 2) * zoom
       });
   }
-  function expandTree() {
-    const branch = expandFullTreeFromNode(root, dag);
-    const next: Expansions = {};
-    for (const id of branch) next[id] = { prerequisites: true, unlocks: true };
-    setOpen(next);
-  }
-  const hasCustomExpansion = Object.keys(open).length > 0;
+
   return (
     <>
       <div className="study-actions canvas-actions">
@@ -132,38 +136,16 @@ export function InteractiveDagCanvas({
         >
           <Maximize2 size={17} />
         </button>
-        <button
-          type="button"
-          className="button small secondary"
-          title="Expand dependency tree for this lecture"
-          onClick={expandTree}
-        >
-          <GitFork size={15} aria-hidden="true" />
-          Expand tree
-        </button>
-        {hasCustomExpansion && (
-          <button
-            type="button"
-            className="button small secondary"
-            title="Reset to 1-hop neighborhood"
-            onClick={() => setOpen({})}
-          >
-            <Minimize2 size={15} aria-hidden="true" />
-            1-Hop
-          </button>
-        )}
-        <Link className="text-link" to={'/connections/lecture/' + root}>
-          View all connections
-        </Link>
+        {toolbarExtra}
       </div>
-      {limited && (
-        <p role="status">Showing {seen.size} nodes. Open a node’s info to see all its connections.</p>
+      {limited && seenCount !== undefined && (
+        <p role="status">Showing {seenCount} nodes. Open a node’s info to see all its connections.</p>
       )}
       <svg
         className="study-canvas"
         ref={svg}
         role="group"
-        aria-label="Lecture connections"
+        aria-label={ariaLabel}
         tabIndex={0}
         onKeyDown={(e) => {
           if (e.target !== svg.current) return;
@@ -180,7 +162,7 @@ export function InteractiveDagCanvas({
           }
         }}
         onPointerDown={(e) => {
-          if (e.button !== 0 || (e.target as Element).closest('button')) return;
+          if (e.button !== 0 || (e.target as Element).closest('button, a')) return;
           drag.current = { x: e.clientX, y: e.clientY, start: camera };
           e.currentTarget.setPointerCapture?.(e.pointerId);
         }}
@@ -197,7 +179,7 @@ export function InteractiveDagCanvas({
       >
         <defs>
           <marker
-            id="study-arrow"
+            id={markerId}
             viewBox="0 0 10 10"
             refX="9"
             refY="5"
@@ -210,7 +192,7 @@ export function InteractiveDagCanvas({
         </defs>
         <g transform={'translate(' + camera.x + ' ' + camera.y + ') scale(' + camera.zoom + ')'}>
           {[...layoutMap.values()].flatMap((to) =>
-            (transitiveReduction.essentialPrerequisites.get(to.node.id) ?? []).map((id) => {
+            getEdgeParents(to.node.id).map((id) => {
               const from = layoutMap.get(id);
               if (!from) return null;
               const mid = (from.outY + to.inY) / 2;
@@ -222,40 +204,29 @@ export function InteractiveDagCanvas({
                   stroke="var(--accent)"
                   strokeWidth={2}
                   fill="none"
-                  markerEnd="url(#study-arrow)"
+                  markerEnd={`url(#${markerId})`}
                 />
               );
             })
           )}
           {[...layoutMap.values()].map(({ node, x, y, width, height }) => {
-            const relation: NodeRelation | undefined =
-              node.id === root
-                ? 'selected'
-                : directPrereqSet.has(node.id)
-                  ? 'direct-prereq'
-                  : directUnlockSet.has(node.id)
-                    ? 'direct-unlock'
-                    : derivedSet.has(node.id)
-                      ? 'indirect'
-                      : undefined;
-            const status = getReadiness(readinessGraph, node.id, completed).status;
+            const links = getNodeLinks?.(node.id);
+            const meta = getNodeMeta?.(node.id);
             return (
               <foreignObject key={node.id} {...{ x, y, width, height }}>
                 <CompactNode
                   title={node.title}
-                  selected={node.id === root}
-                  relation={relation}
-                  status={status}
-                  incoming={directGraph.incoming.get(node.id)?.length ?? 0}
-                  outgoing={directGraph.outgoing.get(node.id)?.length ?? 0}
-                  isOpen={(d) => open[node.id]?.[d] ?? node.id === root}
-                  toggle={(d) =>
-                    setOpen((old) => ({
-                      ...old,
-                      [node.id]: { ...old[node.id], [d]: !(old[node.id]?.[d] ?? node.id === root) }
-                    }))
-                  }
+                  selected={node.id === selectedId}
+                  relation={meta?.relation}
+                  status={meta?.status}
+                  incoming={graph.incoming.get(node.id)?.length ?? 0}
+                  outgoing={graph.outgoing.get(node.id)?.length ?? 0}
+                  isOpen={(d) => isOpen(node.id, d)}
+                  toggle={(d) => onToggle(node.id, d)}
                   info={(opener) => onInfo(node.id, opener)}
+                  lectureTo={links?.lectureTo}
+                  graphTo={links?.graphTo}
+                  linkLabels={links?.linkLabels ?? false}
                 />
               </foreignObject>
             );
@@ -263,5 +234,117 @@ export function InteractiveDagCanvas({
         </g>
       </svg>
     </>
+  );
+}
+
+export function InteractiveDagCanvas({
+  dag,
+  root,
+  completed = EMPTY_COMPLETED,
+  onInfo,
+  historyEntry
+}: {
+  dag: KnowledgeDAG;
+  root: string;
+  completed?: ReadonlySet<string>;
+  onInfo: (id: string, opener: HTMLButtonElement) => void;
+  historyEntry: CanvasSnapshot;
+}) {
+  const directGraph = useMemo(() => projectDirectCatalogStudyGraph(dag), [dag]);
+  const readinessGraph = useMemo(() => projectCatalogStudyGraph(dag), [dag]);
+  const rootNode = dag.nodes.get(root);
+  const directPrereqSet = useMemo(() => new Set(rootNode?.prerequisites ?? []), [rootNode]);
+  const directUnlockSet = useMemo(() => new Set(rootNode?.unlockedLectures ?? []), [rootNode]);
+  const derivedSet = useMemo(
+    () => new Set([...(rootNode?.derivedPrerequisites ?? []), ...(rootNode?.derivedUnlocked ?? [])]),
+    [rootNode]
+  );
+  const [open, setOpen] = useState(historyEntry.open);
+  const { seen, limited } = useMemo(() => visibleBranch(directGraph, root, open), [directGraph, root, open]);
+  const { layoutMap, bounds, transitiveReduction } = useMemo(
+    () =>
+      computeTopDownDagLayout(
+        [...seen].map((id) => dag.nodes.get(id)!),
+        dag,
+        { nodeWidth: 240, nodeHeight: 130, levelHeight: 186, minNodeGap: 30 }
+      ),
+    [seen, dag]
+  );
+
+  useEffect(() => {
+    historyEntry.open = open;
+  }, [open, historyEntry]);
+
+  function expandTree() {
+    const branch = expandFullTreeFromNode(root, dag);
+    const next: Expansions = {};
+    for (const id of branch) next[id] = { prerequisites: true, unlocks: true };
+    setOpen(next);
+  }
+  const hasCustomExpansion = Object.keys(open).length > 0;
+
+  return (
+    <StudyDagCanvas
+      graph={directGraph}
+      root={root}
+      layoutMap={layoutMap}
+      bounds={bounds}
+      isOpen={(id, d) => open[id]?.[d] ?? id === root}
+      onToggle={(id, d) =>
+        setOpen((old) => ({
+          ...old,
+          [id]: { ...old[id], [d]: !(old[id]?.[d] ?? id === root) }
+        }))
+      }
+      onInfo={onInfo}
+      getEdgeParents={(id) => transitiveReduction.essentialPrerequisites.get(id) ?? []}
+      getNodeLinks={(id) => {
+        const node = dag.nodes.get(id);
+        return node ? { lectureTo: lectureRoute(node.topicId, node.id), linkLabels: false } : {};
+      }}
+      getNodeMeta={(id) => {
+        const relation: NodeRelation | undefined =
+          id === root
+            ? 'selected'
+            : directPrereqSet.has(id)
+              ? 'direct-prereq'
+              : directUnlockSet.has(id)
+                ? 'direct-unlock'
+                : derivedSet.has(id)
+                  ? 'indirect'
+                  : undefined;
+        return { relation, status: getReadiness(readinessGraph, id, completed).status };
+      }}
+      toolbarExtra={
+        <>
+          <button
+            type="button"
+            className="button small secondary"
+            title="Expand dependency tree for this lecture"
+            onClick={expandTree}
+          >
+            <GitFork size={15} aria-hidden="true" />
+            Expand tree
+          </button>
+          {hasCustomExpansion && (
+            <button
+              type="button"
+              className="button small secondary"
+              title="Reset to 1-hop neighborhood"
+              onClick={() => setOpen({})}
+            >
+              <Minimize2 size={15} aria-hidden="true" />
+              1-Hop
+            </button>
+          )}
+          <Link className="text-link" to={'/connections/lecture/' + root}>
+            View all connections
+          </Link>
+        </>
+      }
+      limited={limited}
+      seenCount={seen.size}
+      historyEntry={historyEntry}
+    />
   );
 }

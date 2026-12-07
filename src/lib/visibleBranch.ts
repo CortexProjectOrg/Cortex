@@ -2,7 +2,13 @@ import type { StudyDirection, StudyGraph } from './studyGraph';
 
 export type Expansions = Record<string, Partial<Record<StudyDirection, boolean>>>;
 
-export function visibleBranch(graph: StudyGraph, root: string, open: Expansions, budget = 120) {
+export function visibleBranch(
+  graph: StudyGraph,
+  root: string,
+  open: Expansions,
+  budget = 120,
+  defaultOpen: (id: string, direction: StudyDirection) => boolean = (id) => id === root
+) {
   const seen = new Set<string>();
   const pending = [root];
   while (pending.length) {
@@ -12,7 +18,7 @@ export function visibleBranch(graph: StudyGraph, root: string, open: Expansions,
     seen.add(id);
     const children: string[] = [];
     for (const direction of ['prerequisites', 'unlocks'] as const) {
-      if (!(open[id]?.[direction] ?? id === root)) continue;
+      if (!(open[id]?.[direction] ?? defaultOpen(id, direction))) continue;
       const neighbors = direction === 'prerequisites' ? graph.incoming : graph.outgoing;
       children.push(...(neighbors.get(id) ?? []));
     }

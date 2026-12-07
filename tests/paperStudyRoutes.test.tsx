@@ -102,14 +102,34 @@ it('keeps the active plan, completion and note across the real routes and resets
   fireEvent.click(screen.getByRole('button', { name: 'Generate tree' }));
   await screen.findByRole('heading', { name: 'Inverses of maps' });
   const maps = LECTURE_MAP.get('L01-sets-maps-proofs')!;
+  const groups = LECTURE_MAP.get('L02-groups-modular-arithmetic')!;
   const inspect = (title: string) =>
     fireEvent.click(tree().getByRole('button', { name: 'Info for ' + title }));
+
+  // Whole prerequisite tree (including deeper catalog dependencies) is visible immediately without manual expansion.
+  expect(tree().getByRole('button', { name: 'Info for ' + groups.title })).toBeTruthy();
+  expect(tree().getByRole('button', { name: 'Info for ' + maps.title })).toBeTruthy();
+
+  // Cards for catalog lectures expose direct links to the actual lecture and to the visualization graph.
+  const mapsLectureLink = tree().getByRole('link', { name: 'Read lecture: ' + maps.title });
+  expect(mapsLectureLink.getAttribute('href')).toBe(`/topics/${maps.topicId}/${maps.id}`);
+  const mapsGraphLink = tree().getByRole('link', { name: 'Open in graph: ' + maps.title });
+  expect(mapsGraphLink.getAttribute('href')).toBe('/graph?focus=' + encodeURIComponent(maps.id));
+
+  // Switching to Direct only hides deeper prerequisites, and Show whole tree restores them.
+  fireEvent.click(tree().getByRole('button', { name: /Direct only/ }));
+  expect(tree().queryByRole('button', { name: 'Info for ' + groups.title })).toBeNull();
+  expect(tree().queryByRole('button', { name: 'Info for ' + maps.title })).toBeNull();
+  fireEvent.click(tree().getByRole('button', { name: /Show whole tree/ }));
+  expect(tree().getByRole('button', { name: 'Info for ' + groups.title })).toBeTruthy();
+  expect(tree().getByRole('button', { name: 'Info for ' + maps.title })).toBeTruthy();
+
   inspect('Bijections and inverse functions');
   fireEvent.click(inspector().getByRole('button', { name: 'Known for this paper' }));
-  fireEvent.click(tree().getByRole('button', { name: /Prerequisites for Bijections/ }));
-  const groups = LECTURE_MAP.get('L02-groups-modular-arithmetic')!;
-  fireEvent.click(tree().getByRole('button', { name: 'Prerequisites for ' + groups.title + ' (1)' }));
   inspect(maps.title);
+  expect(inspector().getByRole('link', { name: 'Open in graph' }).getAttribute('href')).toBe(
+    '/graph?focus=' + encodeURIComponent(maps.id)
+  );
   fireEvent.click(screen.getByRole('button', { name: 'Add to notebook' }));
   const saved = screen.getByRole('link', { name: 'Open study note' }).getAttribute('href');
   clickLink('My Study');
@@ -146,4 +166,54 @@ it('recovers from a stale paper link and clears the session when the workspace a
   await waitFor(() => expect(screen.getByRole('link', { name: 'Build a tree' })).toBeTruthy());
   expect(screen.queryByRole('heading', { name: 'Inverses of maps' })).toBeNull();
   expect(analyzePaper).not.toHaveBeenCalled();
+}, 12000);
+
+it('opens the visualization graph or lecture straight from a card and visualizes the whole tree in graph mode', async () => {
+  const input = structuredClone(paperAnalysis);
+  input.concepts[0].title = 'Groups';
+  render(app('/papers'));
+  await screen.findByRole('region', { name: 'Paper to tree' });
+  importTree(input);
+  await screen.findByRole('heading', { name: 'Inverses of maps' });
+
+  const maps = LECTURE_MAP.get('L01-sets-maps-proofs')!;
+  const groups = LECTURE_MAP.get('L02-groups-modular-arithmetic')!;
+
+  // Switch to the paper's Visualization graph view and verify all nodes are visible.
+  fireEvent.click(screen.getByRole('button', { name: 'Visualization graph' }));
+  const paperCanvas = await screen.findByRole('group', { name: 'Paper dependency graph' });
+  expect(within(paperCanvas).getByRole('article', { name: 'Theorem 1' })).toBeTruthy();
+  expect(within(paperCanvas).getByRole('article', { name: 'Bijections and inverse functions' })).toBeTruthy();
+  expect(within(paperCanvas).getByRole('article', { name: groups.title })).toBeTruthy();
+  expect(within(paperCanvas).getByRole('article', { name: maps.title })).toBeTruthy();
+
+  // Clicking Direct only in graph mode collapses to theorem + direct prerequisites; Show whole tree restores all.
+  fireEvent.click(screen.getByRole('button', { name: /Direct only/ }));
+  expect(within(paperCanvas).queryByRole('article', { name: maps.title })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /Show whole tree/ }));
+  expect(within(paperCanvas).getByRole('article', { name: maps.title })).toBeTruthy();
+
+  // Clicking Info on a canvas node opens the Lesson info drawer.
+  fireEvent.click(within(paperCanvas).getByRole('button', { name: 'Info for ' + groups.title }));
+  const infoPanel = screen.getByRole('complementary', { name: 'Lesson info' });
+  expect(within(infoPanel).getByRole('heading', { name: groups.title })).toBeTruthy();
+  fireEvent.click(within(infoPanel).getByRole('button', { name: 'Close lesson info' }));
+
+  // Switch back to Dependency tree and click Open in graph straight from the card.
+  fireEvent.click(screen.getByRole('button', { name: 'Dependency tree' }));
+  fireEvent.click(tree().getByRole('link', { name: 'Open in graph: ' + groups.title }));
+  const graphHeading = await screen.findByRole('heading', { name: 'Graph' });
+  expect(graphHeading).toBeTruthy();
+  const curriculumCanvas = screen.getByRole('group', { name: 'Lecture connections' });
+  expect(
+    within(curriculumCanvas).getByRole('article', { name: groups.title }).getAttribute('data-selected')
+  ).toBe('true');
+
+  // Navigate back to Paper to Tree result and open the actual lecture straight from the card.
+  await act(async () => {
+    await navigate(-1);
+  });
+  await screen.findByRole('navigation', { name: 'Theorem dependency tree' });
+  fireEvent.click(tree().getByRole('link', { name: 'Read lecture: ' + maps.title }));
+  await screen.findByRole('heading', { name: maps.title, level: 1 });
 }, 12000);

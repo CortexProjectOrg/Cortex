@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 export function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(() => matchMedia(query).matches);
+  const [matches, setMatches] = useState(() =>
+    typeof matchMedia === 'function' ? matchMedia(query).matches : false
+  );
   useEffect(() => {
+    if (typeof matchMedia !== 'function') return;
     const media = matchMedia(query);
     const changed = () => setMatches(media.matches);
     changed();

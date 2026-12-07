@@ -186,17 +186,28 @@
 }
 .paper-view-switch {
   display: flex;
-  gap: 6px;
-  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .paper-view-switch button {
-  padding: 10px;
-  border-radius: 6px;
-  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
 }
-.paper-planner button.selected {
+.paper-view-switch button.selected,
+.paper-planner button.selected,
+.paper-result .paper-study-order button.selected {
   background: var(--soft);
+  border-color: var(--accent);
   color: var(--accent);
+  font-weight: 600;
 }
 .paper-tree {
   font-size: 14px;
@@ -215,8 +226,12 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
+  gap: 8px;
   margin-bottom: 12px;
+}
+.canvas-actions .paper-tree-controls {
+  margin-bottom: 0;
+  margin-left: auto;
 }
 .paper-tree-controls label {
   display: inline-flex;

@@ -205,8 +205,33 @@ details.study-disclosure select {
 .compact-node .study-actions {
   gap: 3px;
 }
-.compact-node .study-actions button:last-child {
+.compact-node .compact-node-info {
   margin-left: auto;
+}
+.compact-node-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-block: 0.2rem;
+}
+.compact-node-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.28rem 0.55rem;
+  min-height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.compact-node-link:hover,
+.compact-node-link:focus-visible {
+  background: var(--soft);
+  border-color: var(--accent);
 }
 .graph-info,
 .graph-info-modal {
@@ -239,6 +264,9 @@ details.study-disclosure select {
   border-radius: 0;
   overflow: auto;
 }
+.paper-branch {
+  overflow-x: auto;
+}
 .paper-branch ul {
   list-style: none;
   display: grid;
@@ -248,12 +276,13 @@ details.study-disclosure select {
 }
 .paper-branch ul ul {
   border-inline-start: 2px solid var(--accent);
-  margin-inline-start: 0.7rem;
-  padding-inline-start: 0.8rem;
+  margin-inline-start: 0.5rem;
+  padding-inline-start: 0.65rem;
 }
 .paper-branch .compact-node {
   height: auto;
   min-height: 5.5rem;
+  min-width: 11.5rem;
 }
 .paper-result .paper-lesson {
   padding: 0;
