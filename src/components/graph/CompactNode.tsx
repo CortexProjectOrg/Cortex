@@ -1,4 +1,14 @@
-import { ArrowDownFromLine, ArrowUpFromLine, CheckCircle2, Info, Lock, Sparkles } from 'lucide-react';
+import {
+  ArrowDownFromLine,
+  ArrowUpFromLine,
+  BookOpen,
+  CheckCircle2,
+  Info,
+  Lock,
+  Network,
+  Sparkles
+} from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { StudyDirection } from '../../lib/studyGraph';
 export type NodeRelation = 'selected' | 'direct-prereq' | 'direct-unlock' | 'indirect';
 export function CompactNode({
@@ -8,6 +18,9 @@ export function CompactNode({
   isOpen,
   toggle,
   info,
+  lectureTo,
+  graphTo,
+  linkLabels = true,
   selected = false,
   relation,
   status
@@ -18,6 +31,9 @@ export function CompactNode({
   isOpen: (d: StudyDirection) => boolean;
   toggle: (d: StudyDirection) => void;
   info: (opener: HTMLButtonElement) => void;
+  lectureTo?: string;
+  graphTo?: string;
+  linkLabels?: boolean;
   selected?: boolean;
   relation?: NodeRelation;
   status?: 'completed' | 'ready' | 'locked';
@@ -70,6 +86,32 @@ export function CompactNode({
         </div>
       )}
       <strong>{title}</strong>
+      {(lectureTo || graphTo) && linkLabels && (
+        <div className="compact-node-links">
+          {lectureTo && (
+            <Link
+              className="compact-node-link"
+              to={lectureTo}
+              aria-label={'Read lecture: ' + title}
+              title={'Read lecture: ' + title}
+            >
+              <BookOpen size={14} aria-hidden="true" />
+              <span>Read lecture</span>
+            </Link>
+          )}
+          {graphTo && (
+            <Link
+              className="compact-node-link"
+              to={graphTo}
+              aria-label={'Open in graph: ' + title}
+              title={'Open in graph: ' + title}
+            >
+              <Network size={14} aria-hidden="true" />
+              <span>Open in graph</span>
+            </Link>
+          )}
+        </div>
+      )}
       <div className="study-actions">
         {(['prerequisites', 'unlocks'] as const).map((d) => {
           const before = d === 'prerequisites',
@@ -90,8 +132,28 @@ export function CompactNode({
             </button>
           );
         })}
+        {!linkLabels && lectureTo && (
+          <Link
+            className="icon-button"
+            to={lectureTo}
+            aria-label={'Read lecture: ' + title}
+            title={'Read lecture: ' + title}
+          >
+            <BookOpen size={16} aria-hidden="true" />
+          </Link>
+        )}
+        {!linkLabels && graphTo && (
+          <Link
+            className="icon-button"
+            to={graphTo}
+            aria-label={'Open in graph: ' + title}
+            title={'Open in graph: ' + title}
+          >
+            <Network size={16} aria-hidden="true" />
+          </Link>
+        )}
         <button
-          className="icon-button"
+          className="icon-button compact-node-info"
           type="button"
           aria-label={'Info for ' + title}
           title={'Info for ' + title}

@@ -133,6 +133,11 @@ it('retains shared dependencies and bounds a wide frontier', () => {
   expect(visible.seen.size).toBe(120);
   expect(visible.limited).toBe(true);
   expect(big.incoming.get('0')).toHaveLength(149);
+
+  // When defaultOpen expands prerequisites with Infinity budget, every node in the tree is returned.
+  const full = visibleBranch(big, '0', {}, Infinity, (_id, direction) => direction === 'prerequisites');
+  expect(full.seen.size).toBe(150);
+  expect(full.limited).toBe(false);
 });
 describe('focused branch list', () => {
   const lesson = (id: string): StudyNode => ({ id, title: id, kind: 'catalog', minutes: 10 });

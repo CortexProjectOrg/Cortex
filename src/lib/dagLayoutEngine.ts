@@ -1,7 +1,8 @@
 import type { GraphNode, KnowledgeDAG } from './knowledgeGraph';
+import { compareStudyNodes, type StudyGraph, type StudyNode } from './studyGraph';
 
-export interface NodeLayout {
-  node: GraphNode;
+export interface PositionedNode<T> {
+  node: T;
   x: number;
   y: number;
   width: number;
@@ -12,6 +13,9 @@ export interface NodeLayout {
   outY: number;
   level: number;
 }
+
+export type NodeLayout = PositionedNode<GraphNode>;
+export type StudyNodeLayout = PositionedNode<StudyNode>;
 
 export interface TransitiveReductionResult {
   /**
@@ -39,6 +43,12 @@ export interface DagLayoutResult {
   transitiveReduction: TransitiveReductionResult;
 }
 
+export interface StudyDagLayoutResult {
+  layoutMap: Map<string, StudyNodeLayout>;
+  bounds: DagLayoutResult['bounds'];
+  transitiveReduction: TransitiveReductionResult;
+}
+
 export interface LayoutOptions {
   nodeWidth?: number;
   nodeHeight?: number;
@@ -57,53 +67,48 @@ const DEFAULT_OPTIONS: Required<LayoutOptions> = {
   topPadding: 50
 };
 
-/**
- * Computes the transitive reduction of the visible subgraph.
- * An edge u -> v is transitively redundant if there is an alternative directed path
- * of length >= 2 from u to v through other visible nodes.
- */
-export function computeVisibleTransitiveReduction(
-  visibleNodes: GraphNode[],
-  dag: KnowledgeDAG
+interface LayoutAdapter<T> {
+  nodes: ReadonlyMap<string, T>;
+  getPrerequisites: (id: string) => readonly string[];
+  getDependents: (id: string) => readonly string[];
+  compareLevelZero: (a: T, b: T) => number;
+}
+
+function computeTransitiveReduction<T>(
+  visibleIds: readonly string[],
+  adapter: LayoutAdapter<T>
 ): TransitiveReductionResult {
-  const visibleSet = new Set(visibleNodes.map((n) => n.id));
+  const visibleSet = new Set(visibleIds);
   const essentialPrerequisites = new Map<string, string[]>();
   const redundantEdges = new Set<string>();
 
-  // Map of direct visible prerequisites for each visible node
   const directVisiblePrereqs = new Map<string, string[]>();
-  visibleNodes.forEach((node) => {
+  for (const id of visibleIds) {
     directVisiblePrereqs.set(
-      node.id,
-      node.prerequisites.filter((pId) => visibleSet.has(pId))
+      id,
+      adapter.getPrerequisites(id).filter((pId) => visibleSet.has(pId))
     );
-  });
+  }
 
-  // For each node v, check which of its parents u have an alternative path
-  // to v through other visible nodes (i.e. u can reach some other parent w of v).
-  visibleNodes.forEach((targetNode) => {
-    const parents = directVisiblePrereqs.get(targetNode.id) || [];
+  for (const targetId of visibleIds) {
+    const parents = directVisiblePrereqs.get(targetId) || [];
     if (parents.length <= 1) {
-      essentialPrerequisites.set(targetNode.id, [...parents]);
-      return;
+      essentialPrerequisites.set(targetId, [...parents]);
+      continue;
     }
 
     const parentsSet = new Set(parents);
     const essential: string[] = [];
 
-    parents.forEach((u) => {
+    for (const u of parents) {
       let isRedundant = false;
       const visited = new Set<string>([u]);
       const queue = [u];
 
       while (queue.length > 0) {
         const curr = queue.shift()!;
-        const currNode = dag.nodes.get(curr);
-        if (!currNode) continue;
-
-        for (const childId of currNode.unlockedLectures) {
-          if (!visibleSet.has(childId)) continue;
-          if (childId === targetNode.id) continue; // Direct edge to target doesn't count
+        for (const childId of adapter.getDependents(curr)) {
+          if (!visibleSet.has(childId) || childId === targetId) continue;
 
           if (parentsSet.has(childId) && childId !== u) {
             isRedundant = true;
@@ -120,34 +125,51 @@ export function computeVisibleTransitiveReduction(
       }
 
       if (isRedundant) {
-        redundantEdges.add(`${u}->${targetNode.id}`);
+        redundantEdges.add(`${u}->${targetId}`);
       } else {
         essential.push(u);
       }
-    });
+    }
 
-    essentialPrerequisites.set(targetNode.id, essential);
-  });
+    essentialPrerequisites.set(targetId, essential);
+  }
 
   return { essentialPrerequisites, redundantEdges };
 }
 
 /**
- * Top-to-Bottom Sugiyama-style Barycentric Layout Engine with Transitive Reduction & Collision Resolution.
- * Positions visible DAG nodes strictly top-to-bottom:
- * - Eliminates transitively redundant bypass edges for maximum visual sparsity.
- * - Dynamic level assignment based on visible longest paths.
- * - Parents above children with generous horizontal and vertical breathing room.
+ * Computes the transitive reduction of the visible subgraph.
+ * An edge u -> v is transitively redundant if there is an alternative directed path
+ * of length >= 2 from u to v through other visible nodes.
  */
-export function computeTopDownDagLayout(
+export function computeVisibleTransitiveReduction(
   visibleNodes: GraphNode[],
-  dag: KnowledgeDAG,
-  options: LayoutOptions = {}
-): DagLayoutResult {
-  const opts: Required<LayoutOptions> = { ...DEFAULT_OPTIONS, ...options };
-  const layoutMap = new Map<string, NodeLayout>();
+  dag: KnowledgeDAG
+): TransitiveReductionResult {
+  return computeTransitiveReduction(
+    visibleNodes.map((n) => n.id),
+    {
+      nodes: dag.nodes,
+      getPrerequisites: (id) => dag.nodes.get(id)?.prerequisites ?? [],
+      getDependents: (id) => dag.nodes.get(id)?.unlockedLectures ?? [],
+      compareLevelZero: (a, b) => a.lectureNumber - b.lectureNumber
+    }
+  );
+}
 
-  if (!visibleNodes.length) {
+function computeTopDownLayoutCore<T>(
+  visibleIds: readonly string[],
+  adapter: LayoutAdapter<T>,
+  options: LayoutOptions = {}
+): {
+  layoutMap: Map<string, PositionedNode<T>>;
+  bounds: DagLayoutResult['bounds'];
+  transitiveReduction: TransitiveReductionResult;
+} {
+  const opts: Required<LayoutOptions> = { ...DEFAULT_OPTIONS, ...options };
+  const layoutMap = new Map<string, PositionedNode<T>>();
+
+  if (!visibleIds.length) {
     return {
       layoutMap,
       bounds: { minX: 0, maxX: 0, minY: 0, maxY: 0, width: 0, height: 0 },
@@ -158,15 +180,11 @@ export function computeTopDownDagLayout(
     };
   }
 
-  const visibleSet = new Set(visibleNodes.map((n) => n.id));
-
-  // 1. Compute Transitive Reduction on visible nodes
-  const tr = computeVisibleTransitiveReduction(visibleNodes, dag);
+  const visibleSet = new Set(visibleIds);
+  const tr = computeTransitiveReduction(visibleIds, adapter);
   const { essentialPrerequisites } = tr;
 
-  // 2. Assign dynamic levels based on visible topological longest paths
-  // Ensures every visible parent sits at a strictly lower level index than its children,
-  // without artificial gaps from unexpanded global ranks.
+  // Assign dynamic levels based on visible topological longest paths
   const levelMap = new Map<string, number>();
 
   function getNodeLevel(nodeId: string, visiting: Set<string>): number {
@@ -174,10 +192,7 @@ export function computeTopDownDagLayout(
     if (visiting.has(nodeId)) return 0;
     visiting.add(nodeId);
 
-    const node = dag.nodes.get(nodeId);
-    // Use all visible prerequisites to guarantee strict monotonicity
-    const parents = node ? node.prerequisites.filter((pId) => visibleSet.has(pId)) : [];
-
+    const parents = adapter.getPrerequisites(nodeId).filter((pId) => visibleSet.has(pId));
     let maxParentLvl = -1;
     for (const pId of parents) {
       maxParentLvl = Math.max(maxParentLvl, getNodeLevel(pId, visiting));
@@ -190,63 +205,54 @@ export function computeTopDownDagLayout(
   }
 
   const visitingSet = new Set<string>();
-  visibleNodes.forEach((node) => {
-    getNodeLevel(node.id, visitingSet);
-  });
+  for (const id of visibleIds) {
+    getNodeLevel(id, visitingSet);
+  }
 
   const maxLevel = Math.max(...Array.from(levelMap.values()), 0);
-
-  const levelBuckets = new Map<number, GraphNode[]>();
+  const levelBuckets = new Map<number, string[]>();
   for (let i = 0; i <= maxLevel; i++) {
     levelBuckets.set(i, []);
   }
 
-  visibleNodes.forEach((node) => {
-    const lvl = levelMap.get(node.id) ?? 0;
-    levelBuckets.get(lvl)!.push(node);
-  });
+  for (const id of visibleIds) {
+    const lvl = levelMap.get(id) ?? 0;
+    levelBuckets.get(lvl)!.push(id);
+  }
 
-  // Intermediate position tracker
   const posX = new Map<string, number>();
 
-  // 3. Initial placement level-by-level
   for (let lvl = 0; lvl <= maxLevel; lvl++) {
-    const nodes = levelBuckets.get(lvl) || [];
-    if (!nodes.length) continue;
+    const ids = levelBuckets.get(lvl) || [];
+    if (!ids.length) continue;
 
     if (lvl === 0) {
-      // Level 0: Sort by lecture number and place centered around X=0
-      nodes.sort((a, b) => a.lectureNumber - b.lectureNumber);
-      const totalWidth = (nodes.length - 1) * (opts.nodeWidth + opts.minNodeGap);
+      ids.sort((a, b) => adapter.compareLevelZero(adapter.nodes.get(a)!, adapter.nodes.get(b)!));
+      const totalWidth = (ids.length - 1) * (opts.nodeWidth + opts.minNodeGap);
       const startX = -totalWidth / 2;
-      nodes.forEach((n, idx) => {
-        posX.set(n.id, startX + idx * (opts.nodeWidth + opts.minNodeGap));
+      ids.forEach((id, idx) => {
+        posX.set(id, startX + idx * (opts.nodeWidth + opts.minNodeGap));
       });
     } else {
-      // Compute preferred X as centroid of visible parents in previous levels
       const preferred = new Map<string, number>();
 
-      for (const node of nodes) {
-        // Prefer essential structural parents for direct alignment
-        const parents = essentialPrerequisites.get(node.id) || [];
+      for (const id of ids) {
+        const parents = essentialPrerequisites.get(id) || [];
         const visibleParents =
-          parents.length > 0 ? parents : node.prerequisites.filter((pId) => visibleSet.has(pId));
+          parents.length > 0 ? parents : adapter.getPrerequisites(id).filter((pId) => visibleSet.has(pId));
 
         if (visibleParents.length > 0) {
           const avgX =
             visibleParents.reduce((sum, pId) => sum + (posX.get(pId) ?? 0), 0) / visibleParents.length;
-          preferred.set(node.id, avgX);
+          preferred.set(id, avgX);
         } else {
-          preferred.set(node.id, 0);
+          preferred.set(id, 0);
         }
       }
 
-      // Sort nodes in this level by preferred X
-      nodes.sort((a, b) => (preferred.get(a.id) ?? 0) - (preferred.get(b.id) ?? 0));
-
-      // Resolve overlaps left to right with extra branch spacing for sparsity
+      ids.sort((a, b) => (preferred.get(a) ?? 0) - (preferred.get(b) ?? 0));
       placeAndResolveOverlaps(
-        nodes,
+        ids,
         preferred,
         posX,
         opts.nodeWidth,
@@ -257,26 +263,26 @@ export function computeTopDownDagLayout(
     }
   }
 
-  // 4. Bottom-Up Relaxation Pass (align parents over children centroids)
+  // Bottom-Up Relaxation Pass
   for (let lvl = maxLevel - 1; lvl >= 0; lvl--) {
-    const nodes = levelBuckets.get(lvl) || [];
-    if (!nodes.length) continue;
+    const ids = levelBuckets.get(lvl) || [];
+    if (!ids.length) continue;
 
     const preferred = new Map<string, number>();
-    for (const node of nodes) {
-      const visibleChildren = node.unlockedLectures.filter((cId) => visibleSet.has(cId));
+    for (const id of ids) {
+      const visibleChildren = adapter.getDependents(id).filter((cId) => visibleSet.has(cId));
       if (visibleChildren.length > 0) {
         const childAvgX =
           visibleChildren.reduce((sum, cId) => sum + (posX.get(cId) ?? 0), 0) / visibleChildren.length;
-        preferred.set(node.id, (posX.get(node.id)! + childAvgX) / 2);
+        preferred.set(id, (posX.get(id)! + childAvgX) / 2);
       } else {
-        preferred.set(node.id, posX.get(node.id)!);
+        preferred.set(id, posX.get(id)!);
       }
     }
 
-    nodes.sort((a, b) => (preferred.get(a.id) ?? 0) - (preferred.get(b.id) ?? 0));
+    ids.sort((a, b) => (preferred.get(a) ?? 0) - (preferred.get(b) ?? 0));
     placeAndResolveOverlaps(
-      nodes,
+      ids,
       preferred,
       posX,
       opts.nodeWidth,
@@ -286,29 +292,29 @@ export function computeTopDownDagLayout(
     );
   }
 
-  // 5. Top-Down Relaxation Pass (align children under parents centroids)
+  // Top-Down Relaxation Pass
   for (let lvl = 1; lvl <= maxLevel; lvl++) {
-    const nodes = levelBuckets.get(lvl) || [];
-    if (!nodes.length) continue;
+    const ids = levelBuckets.get(lvl) || [];
+    if (!ids.length) continue;
 
     const preferred = new Map<string, number>();
-    for (const node of nodes) {
-      const parents = essentialPrerequisites.get(node.id) || [];
+    for (const id of ids) {
+      const parents = essentialPrerequisites.get(id) || [];
       const visibleParents =
-        parents.length > 0 ? parents : node.prerequisites.filter((pId) => visibleSet.has(pId));
+        parents.length > 0 ? parents : adapter.getPrerequisites(id).filter((pId) => visibleSet.has(pId));
 
       if (visibleParents.length > 0) {
         const parentAvgX =
           visibleParents.reduce((sum, pId) => sum + (posX.get(pId) ?? 0), 0) / visibleParents.length;
-        preferred.set(node.id, (posX.get(node.id)! + parentAvgX) / 2);
+        preferred.set(id, (posX.get(id)! + parentAvgX) / 2);
       } else {
-        preferred.set(node.id, posX.get(node.id)!);
+        preferred.set(id, posX.get(id)!);
       }
     }
 
-    nodes.sort((a, b) => (preferred.get(a.id) ?? 0) - (preferred.get(b.id) ?? 0));
+    ids.sort((a, b) => (preferred.get(a) ?? 0) - (preferred.get(b) ?? 0));
     placeAndResolveOverlaps(
-      nodes,
+      ids,
       preferred,
       posX,
       opts.nodeWidth,
@@ -318,7 +324,6 @@ export function computeTopDownDagLayout(
     );
   }
 
-  // 6. Centering of all levels
   let overallMinX = Infinity;
   let overallMaxX = -Infinity;
   posX.forEach((x) => {
@@ -327,19 +332,17 @@ export function computeTopDownDagLayout(
   });
 
   const centerOffset = -(overallMinX + overallMaxX) / 2;
-
-  // 7. Build final NodeLayout records with top-down ports
   let minY = Infinity;
   let maxY = -Infinity;
   let minX = Infinity;
   let maxX = -Infinity;
 
   for (let lvl = 0; lvl <= maxLevel; lvl++) {
-    const nodes = levelBuckets.get(lvl) || [];
+    const ids = levelBuckets.get(lvl) || [];
     const y = opts.topPadding + lvl * opts.levelHeight;
 
-    for (const node of nodes) {
-      const rawX = posX.get(node.id) ?? 0;
+    for (const id of ids) {
+      const rawX = posX.get(id) ?? 0;
       const x = Math.round(rawX + centerOffset);
 
       minX = Math.min(minX, x);
@@ -347,8 +350,8 @@ export function computeTopDownDagLayout(
       minY = Math.min(minY, y);
       maxY = Math.max(maxY, y + opts.nodeHeight);
 
-      layoutMap.set(node.id, {
-        node,
+      layoutMap.set(id, {
+        node: adapter.nodes.get(id)!,
         x,
         y,
         width: opts.nodeWidth,
@@ -377,11 +380,52 @@ export function computeTopDownDagLayout(
 }
 
 /**
+ * Top-to-Bottom Sugiyama-style Barycentric Layout Engine with Transitive Reduction & Collision Resolution.
+ * Positions visible DAG nodes strictly top-to-bottom.
+ */
+export function computeTopDownDagLayout(
+  visibleNodes: GraphNode[],
+  dag: KnowledgeDAG,
+  options: LayoutOptions = {}
+): DagLayoutResult {
+  return computeTopDownLayoutCore(
+    visibleNodes.map((n) => n.id),
+    {
+      nodes: dag.nodes,
+      getPrerequisites: (id) => dag.nodes.get(id)?.prerequisites ?? [],
+      getDependents: (id) => dag.nodes.get(id)?.unlockedLectures ?? [],
+      compareLevelZero: (a, b) => a.lectureNumber - b.lectureNumber
+    },
+    options
+  );
+}
+
+/**
+ * Computes a top-to-bottom layout for any StudyGraph (used for paper study graphs).
+ */
+export function computeStudyGraphLayout(
+  visibleIds: Iterable<string>,
+  graph: StudyGraph,
+  options: LayoutOptions = {}
+): StudyDagLayoutResult {
+  return computeTopDownLayoutCore(
+    [...visibleIds].filter((id) => graph.nodes.has(id)),
+    {
+      nodes: graph.nodes,
+      getPrerequisites: (id) => graph.incoming.get(id) ?? [],
+      getDependents: (id) => graph.outgoing.get(id) ?? [],
+      compareLevelZero: compareStudyNodes
+    },
+    options
+  );
+}
+
+/**
  * Places nodes sequentially left-to-right enforcing minimum gaps and extra spacing
  * between unrelated branches to favour sparsity.
  */
 function placeAndResolveOverlaps(
-  nodes: GraphNode[],
+  nodeIds: string[],
   preferred: Map<string, number>,
   posX: Map<string, number>,
   nodeWidth: number,
@@ -389,25 +433,23 @@ function placeAndResolveOverlaps(
   extraBranchGap: number,
   essentialPrereqs?: Map<string, string[]>
 ) {
-  if (!nodes.length) return;
+  if (!nodeIds.length) return;
 
   const currentX: number[] = [];
-  for (let i = 0; i < nodes.length; i++) {
-    const node = nodes[i];
-    let targetX = preferred.get(node.id) ?? posX.get(node.id) ?? 0;
+  for (let i = 0; i < nodeIds.length; i++) {
+    const id = nodeIds[i];
+    let targetX = preferred.get(id) ?? posX.get(id) ?? 0;
     if (i > 0) {
       const prevX = currentX[i - 1];
-      const prevNode = nodes[i - 1];
+      const prevId = nodeIds[i - 1];
 
-      // Check if adjacent nodes share any structural parent
       let shareParent = false;
       if (essentialPrereqs) {
-        const currParents = new Set(essentialPrereqs.get(node.id) || []);
-        const prevParents = essentialPrereqs.get(prevNode.id) || [];
+        const currParents = new Set(essentialPrereqs.get(id) || []);
+        const prevParents = essentialPrereqs.get(prevId) || [];
         shareParent = prevParents.some((p) => currParents.has(p));
       }
 
-      // Add extra branch gap between unrelated branches for visual sparsity
       const gap = shareParent || !essentialPrereqs ? minGap : minGap + extraBranchGap;
       if (targetX < prevX + nodeWidth + gap) {
         targetX = prevX + nodeWidth + gap;
@@ -416,13 +458,12 @@ function placeAndResolveOverlaps(
     currentX.push(targetX);
   }
 
-  // Adjust center back towards average preferred center
-  const avgPref = nodes.reduce((sum, n) => sum + (preferred.get(n.id) ?? 0), 0) / nodes.length;
+  const avgPref = nodeIds.reduce((sum, id) => sum + (preferred.get(id) ?? 0), 0) / nodeIds.length;
   const avgPlaced = currentX.reduce((sum, x) => sum + x, 0) / currentX.length;
   const shift = avgPref - avgPlaced;
 
-  nodes.forEach((n, idx) => {
-    posX.set(n.id, currentX[idx] + shift);
+  nodeIds.forEach((id, idx) => {
+    posX.set(id, currentX[idx] + shift);
   });
 }
 
