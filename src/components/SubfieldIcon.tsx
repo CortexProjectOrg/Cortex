@@ -7,8 +7,12 @@ import {
   Cpu,
   Dice5,
   Grid2X2,
+  Hash,
   Network,
   Orbit,
+  Sigma,
+  TrendingUp,
+  Waves,
   Workflow
 } from 'lucide-react';
 import type { Subfield } from '../lib/topicDiscovery';
@@ -16,8 +20,12 @@ import './topicDiscovery.css';
 
 const icons = {
   logic: Binary,
+  'number-theory': Hash,
+  combinatorics: Sigma,
   algebra: Boxes,
   'linear-algebra': Grid2X2,
+  calculus: TrendingUp,
+  'complex-analysis': Waves,
   geometry: Orbit,
   probability: Dice5,
   graphs: Network,

@@ -24,10 +24,10 @@ import { buildTopicMacroGraph, findLearningPath } from '../src/lib/knowledgeGrap
 describe('Knowledge DAG & Dependency Tree Invariants', () => {
   const dag = getKnowledgeDAG();
 
-  it('contains all 112 lectures as graph nodes', () => {
-    expect(dag.nodes.size).toBe(112);
-    expect(dag.nodeList.length).toBe(112);
-    expect(ALL_LECTURES.length).toBe(112);
+  it('contains all 152 lectures as graph nodes', () => {
+    expect(dag.nodes.size).toBe(152);
+    expect(dag.nodeList.length).toBe(152);
+    expect(ALL_LECTURES.length).toBe(152);
     expect(dag.layers.some((layer) => /^Tier \d+$/.test(layer.title))).toBe(false);
 
     ALL_LECTURES.forEach((l) => {
@@ -42,11 +42,11 @@ describe('Knowledge DAG & Dependency Tree Invariants', () => {
   it('strictly satisfies the DAG condition: Kahn algorithm detects ZERO cycles', () => {
     expect(dag.isAcyclic).toBe(true);
     expect(dag.cycleNodes).toBeUndefined();
-    expect(dag.topologicalOrder.length).toBe(112);
+    expect(dag.topologicalOrder.length).toBe(152);
 
     // Verify all unique nodes appear in topological order
     const topoSet = new Set(dag.topologicalOrder);
-    expect(topoSet.size).toBe(112);
+    expect(topoSet.size).toBe(152);
   });
 
   it.each([
@@ -75,11 +75,11 @@ describe('Knowledge DAG & Dependency Tree Invariants', () => {
   it('enforces that foundational root concepts have in-degree 0 and terminal concepts build on them', () => {
     const rootNodes = dag.nodeList.filter((n) => n.inDegree === 0);
     expect(rootNodes.length).toBe(1);
-    expect(rootNodes[0].id).toBe('L01-sets-maps-proofs');
+    expect(rootNodes[0].id).toBe('L113-propositional-logic-inference');
     expect(rootNodes[0].topologicalRank).toBe(0);
 
     // Every other lecture must have at least one prerequisite
-    const nonRootNodes = dag.nodeList.filter((n) => n.id !== 'L01-sets-maps-proofs');
+    const nonRootNodes = dag.nodeList.filter((n) => n.id !== 'L113-propositional-logic-inference');
     nonRootNodes.forEach((node) => {
       expect(node.prerequisites.length).toBeGreaterThanOrEqual(1);
       expect(node.inDegree).toBeGreaterThanOrEqual(1);
@@ -134,9 +134,9 @@ describe('Knowledge DAG & Dependency Tree Invariants', () => {
   });
 
   it('computes transitive ancestry (allPrerequisites) and descendancy (allUnlocked)', () => {
-    const rootNode = dag.nodes.get('L01-sets-maps-proofs')!;
+    const rootNode = dag.nodes.get('L113-propositional-logic-inference')!;
     expect(rootNode.allPrerequisites.length).toBe(0);
-    // L01 should transitively unlock all or nearly all curriculum nodes
+    // L113 should transitively unlock all curriculum nodes
     expect(rootNode.allUnlocked.length).toBe(dag.nodeList.length - 1);
 
     // Advanced node: L57 (Quantum Error-Correcting Stabilizer Codes)
@@ -181,59 +181,65 @@ describe('Knowledge DAG & Dependency Tree Invariants', () => {
   it('evaluates dynamic node readiness correctly based on user mastery', () => {
     // 1. Initial state: zero lectures completed
     const initialCompleted = new Set<string>();
-    const l01Readiness = computeNodeReadiness('L01-sets-maps-proofs', initialCompleted);
-    expect(l01Readiness.status).toBe('ready');
-    expect(l01Readiness.missingPrereqs.length).toBe(0);
-    expect(l01Readiness.percentReady).toBe(100);
+    const l113Readiness = computeNodeReadiness('L113-propositional-logic-inference', initialCompleted);
+    expect(l113Readiness.status).toBe('ready');
+    expect(l113Readiness.missingPrereqs.length).toBe(0);
+    expect(l113Readiness.percentReady).toBe(100);
 
-    const l02Readiness = computeNodeReadiness('L02-groups-modular-arithmetic', initialCompleted);
-    expect(l02Readiness.status).toBe('locked');
-    expect(l02Readiness.missingPrereqs).toEqual(['L01-sets-maps-proofs']);
-    expect(l02Readiness.percentReady).toBe(0);
+    const l114Readiness = computeNodeReadiness('L114-number-systems-arithmetic-axioms', initialCompleted);
+    expect(l114Readiness.status).toBe('locked');
+    expect(l114Readiness.missingPrereqs).toEqual(['L113-propositional-logic-inference']);
+    expect(l114Readiness.percentReady).toBe(0);
 
-    // 2. User completes L01
-    const completedAfterL01 = new Set(['L01-sets-maps-proofs']);
-    const l01Completed = computeNodeReadiness('L01-sets-maps-proofs', completedAfterL01);
-    expect(l01Completed.status).toBe('completed');
+    // 2. User completes L113
+    const completedAfterL113 = new Set(['L113-propositional-logic-inference']);
+    const l113Completed = computeNodeReadiness('L113-propositional-logic-inference', completedAfterL113);
+    expect(l113Completed.status).toBe('completed');
 
-    const l02NowReady = computeNodeReadiness('L02-groups-modular-arithmetic', completedAfterL01);
-    expect(l02NowReady.status).toBe('ready');
-    expect(l02NowReady.missingPrereqs.length).toBe(0);
-    expect(l02NowReady.percentReady).toBe(100);
+    const l114NowReady = computeNodeReadiness('L114-number-systems-arithmetic-axioms', completedAfterL113);
+    expect(l114NowReady.status).toBe('ready');
+    expect(l114NowReady.missingPrereqs.length).toBe(0);
+    expect(l114NowReady.percentReady).toBe(100);
 
-    // The canvas may reduce the edge from L01, but readiness uses declared prerequisites.
-    const l03Partial = computeNodeReadiness('L03-finite-fields-gf2-gfp', completedAfterL01);
-    expect(l03Partial.status).toBe('locked');
-    expect(l03Partial.completedPrereqs).toEqual(['L01-sets-maps-proofs']);
-    expect(l03Partial.missingPrereqs).toEqual(['L02-groups-modular-arithmetic']);
-    expect(l03Partial.percentReady).toBe(50);
+    // The canvas may reduce the edge from L113, but readiness uses declared prerequisites.
+    const l01Partial = computeNodeReadiness('L01-sets-maps-proofs', completedAfterL113);
+    expect(l01Partial.status).toBe('locked');
+    expect(l01Partial.completedPrereqs).toEqual(['L113-propositional-logic-inference']);
+    expect(l01Partial.missingPrereqs).toEqual(['L114-number-systems-arithmetic-axioms']);
+    expect(l01Partial.percentReady).toBe(50);
     expect(
-      computeNodeReadiness('L03-finite-fields-gf2-gfp', ['L02-groups-modular-arithmetic'])
+      computeNodeReadiness('L01-sets-maps-proofs', ['L114-number-systems-arithmetic-axioms'])
     ).toMatchObject({
       status: 'locked',
-      missingPrereqs: ['L01-sets-maps-proofs'],
+      missingPrereqs: ['L113-propositional-logic-inference'],
       percentReady: 50
     });
     expect(
-      getLectureRamification('L02-groups-modular-arithmetic')?.readyToTackleNext.map((node) => node.id)
-    ).not.toContain('L03-finite-fields-gf2-gfp');
-    expect(
-      getLectureRamification('L02-groups-modular-arithmetic', completedAfterL01)?.readyToTackleNext.map(
+      getLectureRamification('L114-number-systems-arithmetic-axioms')?.readyToTackleNext.map(
         (node) => node.id
       )
-    ).toContain('L03-finite-fields-gf2-gfp');
+    ).not.toContain('L01-sets-maps-proofs');
+    expect(
+      getLectureRamification(
+        'L114-number-systems-arithmetic-axioms',
+        completedAfterL113
+      )?.readyToTackleNext.map((node) => node.id)
+    ).toContain('L01-sets-maps-proofs');
 
-    // Completing L02 unlocks L03
-    const completedAfterL02 = new Set(['L01-sets-maps-proofs', 'L02-groups-modular-arithmetic']);
-    const l03Ready = computeNodeReadiness('L03-finite-fields-gf2-gfp', completedAfterL02);
-    expect(l03Ready.status).toBe('ready');
-    expect(l03Ready.missingPrereqs.length).toBe(0);
-    expect(l03Ready.percentReady).toBe(100);
+    // Completing L114 unlocks L01
+    const completedAfterL114 = new Set([
+      'L113-propositional-logic-inference',
+      'L114-number-systems-arithmetic-axioms'
+    ]);
+    const l01Ready = computeNodeReadiness('L01-sets-maps-proofs', completedAfterL114);
+    expect(l01Ready.status).toBe('ready');
+    expect(l01Ready.missingPrereqs.length).toBe(0);
+    expect(l01Ready.percentReady).toBe(100);
   });
 
   it('computes browsable topic-level ramifications (prerequisites, progression, and next topics)', () => {
-    // Topic 1: Mathematical Foundations
-    const topic1Ramification = getTopicRamification('math-foundations', dag);
+    // Bedrock root topic: Logic, Axioms, and Number Systems
+    const topic1Ramification = getTopicRamification('logic-and-axioms', dag);
     expect(topic1Ramification).not.toBeNull();
     expect(topic1Ramification!.prerequisiteTopics.length).toBe(0); // Bedrock root topic
     expect(topic1Ramification!.nextTopics.length).toBeGreaterThan(0); // Unlocks downstream topics
@@ -271,11 +277,11 @@ describe('Knowledge DAG & Dependency Tree Invariants', () => {
 
   it('builds queryable topic macro graph with scalable entering and outgoing connections', () => {
     const { topicNodes, topicEdges, topicMap } = buildTopicMacroGraph(dag, new Set());
-    expect(topicNodes.length).toBe(26);
+    expect(topicNodes.length).toBe(36);
     expect(topicEdges.length).toBeGreaterThanOrEqual(10);
 
-    // Topic 1 has 0 incoming topics (axiomatic bedrock)
-    const topic1 = topicMap.get('math-foundations')!;
+    // Logic and axioms has 0 incoming topics (axiomatic bedrock)
+    const topic1 = topicMap.get('logic-and-axioms')!;
     expect(topic1.incomingTopicIds.length).toBe(0);
     expect(topic1.incomingEdgesCount).toBe(0);
     expect(topic1.outgoingTopicIds.length).toBeGreaterThan(0);
@@ -458,39 +464,35 @@ describe('Knowledge DAG & Dependency Tree Invariants', () => {
     });
 
     it('performs transitive reduction eliminating redundant bypass edges (A -> B -> C eliminates A -> C)', () => {
-      // In topic 1: L01 -> L02, L02 -> L03, and L01 was raw prereq of L03
+      // L113 -> L114, L114 -> L01, and L113 was raw prereq of L01
+      const l113 = dag.nodes.get('L113-propositional-logic-inference')!;
+      const l114 = dag.nodes.get('L114-number-systems-arithmetic-axioms')!;
       const l01 = dag.nodes.get('L01-sets-maps-proofs')!;
-      const l02 = dag.nodes.get('L02-groups-modular-arithmetic')!;
-      const l03 = dag.nodes.get('L03-finite-fields-gf2-gfp')!;
 
       // Raw prerequisites contain both
-      expect(l03.rawPrerequisites).toContain('L01-sets-maps-proofs');
-      expect(l03.rawPrerequisites).toContain('L02-groups-modular-arithmetic');
+      expect(l01.rawPrerequisites).toContain('L113-propositional-logic-inference');
+      expect(l01.rawPrerequisites).toContain('L114-number-systems-arithmetic-axioms');
 
-      // Direct prerequisites contain ONLY L02
-      expect(l03.prerequisites).toEqual(['L02-groups-modular-arithmetic']);
+      // Direct prerequisites contain ONLY L114
+      expect(l01.prerequisites).toEqual(['L114-number-systems-arithmetic-axioms']);
 
-      // Derived prerequisites contain L01
-      expect(l03.derivedPrerequisites).toEqual(['L01-sets-maps-proofs']);
+      // Derived prerequisites contain L113
+      expect(l01.derivedPrerequisites).toEqual(['L113-propositional-logic-inference']);
 
-      // The first proof lesson is a separate direct branch from L01.
-      expect(l01.unlockedLectures).toEqual([
-        'L02-groups-modular-arithmetic',
-        'L69-quantifiers-counterexamples'
-      ]);
+      expect(l113.unlockedLectures).toEqual(['L114-number-systems-arithmetic-axioms']);
 
-      // L01 derived unlocked contains L03, L04, L09
-      expect(l01.derivedUnlocked).toContain('L03-finite-fields-gf2-gfp');
-      expect(l01.derivedUnlocked).toContain('L04-vector-spaces-finite-fields');
-      expect(l01.derivedUnlocked).toContain('L09-complex-inner-products-hilbert');
+      // Derived unlocked from L113 contains L01, L69, L98
+      expect(l113.derivedUnlocked).toContain('L01-sets-maps-proofs');
+      expect(l113.derivedUnlocked).toContain('L69-quantifiers-counterexamples');
+      expect(l113.derivedUnlocked).toContain('L98-np-completeness-reductions');
 
-      const visible = [l01, l02, l03];
+      const visible = [l113, l114, l01];
       const tr = computeVisibleTransitiveReduction(visible, dag);
-      expect(tr.essentialPrerequisites.get('L03-finite-fields-gf2-gfp')).toEqual([
-        'L02-groups-modular-arithmetic'
+      expect(tr.essentialPrerequisites.get('L01-sets-maps-proofs')).toEqual([
+        'L114-number-systems-arithmetic-axioms'
       ]);
-      expect(tr.essentialPrerequisites.get('L02-groups-modular-arithmetic')).toEqual([
-        'L01-sets-maps-proofs'
+      expect(tr.essentialPrerequisites.get('L114-number-systems-arithmetic-axioms')).toEqual([
+        'L113-propositional-logic-inference'
       ]);
     });
 
@@ -510,9 +512,9 @@ describe('Knowledge DAG & Dependency Tree Invariants', () => {
     });
 
     it('expands full dependency tree from any node including ancestors and descendants', () => {
-      const rootId = 'L01-sets-maps-proofs';
+      const rootId = 'L113-propositional-logic-inference';
       const rootTree = expandFullTreeFromNode(rootId, dag);
-      expect(rootTree.size).toBe(112); // Root unlocks all 111 other lectures
+      expect(rootTree.size).toBe(152); // Root unlocks all 151 other lectures
 
       const intermediateId = 'L03-finite-fields-gf2-gfp';
       const intermediateTree = expandFullTreeFromNode(intermediateId, dag);

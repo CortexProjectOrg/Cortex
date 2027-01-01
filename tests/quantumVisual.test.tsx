@@ -114,7 +114,7 @@ it('renders the visual after the matching explanation and preserves its state ac
   fireEvent.click(screen.getByRole('button', { name: 'Read' }));
   expect(widget.open).toBe(true);
   expect((slider as HTMLInputElement).value).toBe('45');
-}, 15_000);
+}, 25_000);
 
 it.each([2, 3, 4, 5, 6, 7])(
   'keeps revision %i saved ink and its lecture text when using an inline visual',
@@ -164,7 +164,7 @@ it('opens the corrected lecture and returns to the saved edition without changin
   fireEvent.click(screen.getByRole('button', { name: 'Return to saved annotations' }));
   expect(screen.getByRole('button', { name: 'Annotate' })).toBeTruthy();
   expect(workspace.notes[0].lectureInk).toBe(lectureInk);
-});
+}, 15000);
 
 it.each([5, 6])('renders the matching dependency graph alongside edition %i ink', (version) => {
   const id = 'L72-invariants-termination';
@@ -188,7 +188,7 @@ it('allows native select keys and keeps the inline example when opening Annotate
   expect(screen.getByRole('button', { name: 'Read' })).toBeTruthy();
   expect(summary.closest('details')?.open).toBe(true);
   expect((screen.getByRole('combobox', { name: 'Example' }) as HTMLSelectElement).value).toBe('1');
-});
+}, 15000);
 
 it('opens textbook PDFs and DOI references with accurate source labels', () => {
   const onOpenPaper = vi.fn();

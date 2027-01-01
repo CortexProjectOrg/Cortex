@@ -33,9 +33,11 @@ describe('topic discovery', () => {
 
   it('finds subfields, lecture concepts, and multiword searches regardless of case or punctuation', () => {
     expect(discoverTopics(' GROUP THEORY ').map((topic) => topic.id)).toEqual([
+      'elementary-number-theory',
       'abstract-algebra',
       'pauli-group',
-      'clifford-operations'
+      'clifford-operations',
+      'rings-and-field-extensions'
     ]);
     expect(discoverTopics('complexity theory').map((topic) => topic.id)).toEqual([
       'classical-complexity',
@@ -61,8 +63,8 @@ describe('topic discovery', () => {
         <TopicBrowser />
       </MemoryRouter>
     );
-    fireEvent.click(screen.getByRole('button', { name: /Probability & statistics.*2 topics/ }));
-    expect(screen.getByRole('status').textContent).toContain('2 topics in Probability & statistics');
+    fireEvent.click(screen.getByRole('button', { name: /Probability & statistics.*3 topics/ }));
+    expect(screen.getByRole('status').textContent).toContain('3 topics in Probability & statistics');
     expect(screen.queryByRole('region', { name: 'Group theory & algebra' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Probability and estimation.*4 lectures/ }));
     expect(screen.getByRole('link', { name: /Conditional Probability and Bayes/ }).getAttribute('href')).toBe(
@@ -73,7 +75,7 @@ describe('topic discovery', () => {
     });
     expect(screen.getByRole('heading', { name: 'No topics found' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Show all topics' }));
-    expect(screen.getByRole('status').textContent).toContain('26 topics across all subfields');
+    expect(screen.getByRole('status').textContent).toContain('36 topics across all subfields');
   });
 
   it('opens existing hash links and respects a subfield from the URL', () => {
@@ -120,7 +122,7 @@ describe('global study search', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Group theory' }));
     const topics = screen.getByRole('region', { name: 'Topic results' });
-    expect(within(topics).getAllByRole('link')).toHaveLength(3);
+    expect(within(topics).getAllByRole('link')).toHaveLength(4);
     const target = within(topics).getByRole('link', { name: /Groups and fields/ });
     expect(target.getAttribute('href')).toBe('/topics?field=algebra#abstract-algebra');
     fireEvent.click(target);

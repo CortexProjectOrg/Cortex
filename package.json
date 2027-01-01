@@ -65,8 +65,9 @@
   },
   "overrides": {
     "katex": "$katex",
-    "glob": "^14.0.6",
-    "minimatch": "^11.0.8",
+    "glob": "^15.0.21",
+    "minimatch": "^11.0.33",
+    "@isaacs/nonrecursive-glob-match": "^1.1.15",
     "picomatch": "$picomatch"
   }
 }

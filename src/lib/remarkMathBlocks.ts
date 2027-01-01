@@ -1,10 +1,11 @@
 import type { Paragraph, PhrasingContent, Root, RootContent } from 'mdast';
 import type { Plugin } from 'unified';
 
-type MathBlockKind = 'definition' | 'theorem' | 'proof';
+type MathBlockKind = 'definition' | 'lemma' | 'theorem' | 'proof' | 'hint' | 'solution';
+type DisclosureKind = 'proof' | 'hint' | 'solution';
 
 interface MathContainerNode {
-  type: 'mathBlock' | 'mathBlockTitle' | 'mathProof' | 'mathProofSummary' | 'mathProofBody';
+  type: 'mathBlock' | 'mathBlockTitle' | 'mathDisclosure' | 'mathDisclosureSummary' | 'mathDisclosureBody';
   data?: {
     hName: string;
     hProperties?: Record<string, string | string[]>;
@@ -12,9 +13,23 @@ interface MathContainerNode {
   children: Array<RootContent | MathContainerNode>;
 }
 
-const FENCE_OPEN_RE = /^:::(definition|theorem|proof)(?:$|\s|\[|\{)/;
+const FENCE_OPEN_RE = /^:::(definition|lemma|theorem|proof|hint|solution)(?:$|\s|\[|\{)/;
 const FENCE_CLOSE_RE = /^:::\s*$/;
 const CODE_FENCE_RE = /^(`{3,}|~{3,})/;
+
+const DISCLOSURE_META: Record<DisclosureKind, { base: string; dataAttr: string; defaultTitle: string }> = {
+  proof: { base: 'math-proof', dataAttr: 'data-math-proof', defaultTitle: 'Proof' },
+  hint: { base: 'math-hint', dataAttr: 'data-math-hint', defaultTitle: 'Proof hint' },
+  solution: {
+    base: 'math-solution',
+    dataAttr: 'data-math-solution',
+    defaultTitle: 'Solution — Formal proof'
+  }
+};
+
+function isDisclosureKind(kind: MathBlockKind): kind is DisclosureKind {
+  return kind === 'proof' || kind === 'hint' || kind === 'solution';
+}
 
 /**
  * Ensures `:::definition`, `:::theorem`, `:::proof`, and closing `:::` markers are isolated
@@ -81,7 +96,7 @@ function parseOpeningFence(
   const first = node.children[0];
   if (first.type !== 'text') return null;
 
-  const match = first.value.match(/^:::(definition|theorem|proof)(?:[\s]*(.*))?$/s);
+  const match = first.value.match(/^:::(definition|lemma|theorem|proof|hint|solution)(?:[\s]*(.*))?$/s);
   if (!match) return null;
 
   const kind = match[1] as MathBlockKind;
@@ -153,32 +168,33 @@ function transformNodes(nodes: RootContent[]): Array<RootContent | MathContainer
 
     const innerTransformed = transformNodes(nodes.slice(i + 1, end));
 
-    if (opener.kind === 'proof') {
+    if (isDisclosureKind(opener.kind)) {
+      const meta = DISCLOSURE_META[opener.kind];
       const summaryNode: MathContainerNode = {
-        type: 'mathProofSummary',
+        type: 'mathDisclosureSummary',
         data: {
           hName: 'summary',
-          hProperties: { className: ['math-proof-summary'] }
+          hProperties: { className: [`${meta.base}-summary`] }
         },
         children: (opener.titleChildren.length > 0
           ? opener.titleChildren
-          : [{ type: 'text', value: 'Proof' }]) as Paragraph['children']
+          : [{ type: 'text', value: meta.defaultTitle }]) as Paragraph['children']
       };
       const bodyNode: MathContainerNode = {
-        type: 'mathProofBody',
+        type: 'mathDisclosureBody',
         data: {
           hName: 'div',
-          hProperties: { className: ['math-proof-body'] }
+          hProperties: { className: [`${meta.base}-body`] }
         },
         children: innerTransformed
       };
       result.push({
-        type: 'mathProof',
+        type: 'mathDisclosure',
         data: {
           hName: 'details',
           hProperties: {
-            className: ['math-proof-disclosure'],
-            'data-math-proof': 'true'
+            className: [`${meta.base}-disclosure`],
+            [meta.dataAttr]: 'true'
           }
         },
         children: [summaryNode, bodyNode]
@@ -216,8 +232,8 @@ function transformNodes(nodes: RootContent[]): Array<RootContent | MathContainer
 }
 
 /**
- * Remark plugin transforming `:::definition`, `:::theorem`, and `:::proof` containers
- * into styled semantic callouts and collapsed-by-default `<details>` proof disclosures.
+ * Remark plugin transforming `:::definition`, `:::lemma`, `:::theorem`, `:::proof`,
+ * `:::hint`, and `:::solution` containers into styled callouts and collapsed disclosures.
  */
 export const remarkMathBlocks: Plugin<[], Root> = () => (tree) => {
   tree.children = transformNodes(tree.children) as Root['children'];

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const CURRENT_LECTURE_EDITION = 8;
+export const CURRENT_LECTURE_EDITION = 9;
 
 const coordinate = z.number().finite().min(-10_000_000).max(10_000_000);
 const id = z.string().min(1).max(160);

@@ -3,7 +3,7 @@ import { ALL_LECTURES, getLectureEdition, LECTURE_MAP, MASTERY_PACKS, TOPICS } f
 
 describe('Curriculum Structure & Academic Invariants', () => {
   it('defines focused topics with sequential numbering', () => {
-    expect(TOPICS.length).toBe(26);
+    expect(TOPICS.length).toBe(36);
     TOPICS.forEach((topic, index) => {
       expect(topic.number).toBe(index + 1);
       expect(topic.id).toBeTruthy();
@@ -14,19 +14,19 @@ describe('Curriculum Structure & Academic Invariants', () => {
     });
 
     const totalTopicLectures = TOPICS.reduce((acc, t) => acc + t.lectureIds.length, 0);
-    expect(totalTopicLectures).toBe(112);
+    expect(totalTopicLectures).toBe(152);
   });
 
-  it('contains all 112 lectures across the curriculum', () => {
-    expect(ALL_LECTURES.length).toBe(112);
-    expect(LECTURE_MAP.size).toBe(112);
+  it('contains all 152 lectures across the curriculum', () => {
+    expect(ALL_LECTURES.length).toBe(152);
+    expect(LECTURE_MAP.size).toBe(152);
 
     const uniqueIds = new Set(ALL_LECTURES.map((l) => l.id));
-    expect(uniqueIds.size).toBe(112);
+    expect(uniqueIds.size).toBe(152);
   });
 
-  it('organizes lectures into 28 study packs with 4 slots each', () => {
-    expect(MASTERY_PACKS.length).toBe(28);
+  it('organizes lectures into 38 study packs with 4 slots each', () => {
+    expect(MASTERY_PACKS.length).toBe(38);
 
     MASTERY_PACKS.forEach((pack, packIndex) => {
       expect(pack.packNumber).toBe(packIndex + 1);

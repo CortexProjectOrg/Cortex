@@ -34,8 +34,12 @@ export function resumeLecture(workspace: Workspace) {
   if (last && !workspace.completedLectures.includes(last.id)) return last;
   const pack = FOUR_HOUR_MASTERY_PATH.packs[workspace.studyPlan.currentWeek - 1];
   const next = pack?.lectureIds.find((id) => !workspace.completedLectures.includes(id));
+  const nextInPath = FOUR_HOUR_MASTERY_PATH.packs
+    .flatMap((p) => p.lectureIds)
+    .find((id) => !workspace.completedLectures.includes(id));
   return (
     (next && LECTURE_MAP.get(next)) ||
+    (nextInPath && LECTURE_MAP.get(nextInPath)) ||
     ALL_LECTURES.find((l) => !workspace.completedLectures.includes(l.id)) ||
     last ||
     ALL_LECTURES[0]

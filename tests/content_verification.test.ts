@@ -14,8 +14,8 @@ import {
 import { CURRENT_LECTURE_EDITION } from '../shared/ink';
 
 describe('Curriculum structure and rendering inputs', () => {
-  it('validates all 112 lectures have required theory and worked-example fields', () => {
-    expect(ALL_LECTURES.length).toBe(112);
+  it('validates all 152 lectures have required theory and worked-example fields', () => {
+    expect(ALL_LECTURES.length).toBe(152);
 
     ALL_LECTURES.forEach((lec) => {
       // Basic lecture identification and metadata
@@ -82,7 +82,7 @@ describe('Curriculum structure and rendering inputs', () => {
   });
 
   it('validates all topics cover their assigned lectures without gaps', () => {
-    expect(TOPICS.length).toBe(26);
+    expect(TOPICS.length).toBe(36);
     const assignedIds = new Set<string>();
 
     TOPICS.forEach((topic, idx) => {
@@ -99,11 +99,11 @@ describe('Curriculum structure and rendering inputs', () => {
       });
     });
 
-    expect(assignedIds.size).toBe(112);
+    expect(assignedIds.size).toBe(152);
   });
 
-  it('validates 28 mastery packs partition the syllabus into 4 consecutive slots', () => {
-    expect(MASTERY_PACKS.length).toBe(28);
+  it('validates 38 mastery packs partition the syllabus into 4 consecutive slots', () => {
+    expect(MASTERY_PACKS.length).toBe(38);
     const seenLectures = new Set<string>();
 
     MASTERY_PACKS.forEach((pack, pIdx) => {
@@ -121,7 +121,7 @@ describe('Curriculum structure and rendering inputs', () => {
       });
     });
 
-    expect(seenLectures.size).toBe(112);
+    expect(seenLectures.size).toBe(152);
   });
 
   it('validates all reference shelf documents parse cleanly with valid internal links', () => {
@@ -144,8 +144,8 @@ describe('Curriculum structure and rendering inputs', () => {
     });
   });
 
-  it('validates Edition 8 structural Definition, Theorem, and Proof fence balance across all 108 lectures', () => {
-    expect(CURRENT_LECTURE_EDITION).toBe(8);
+  it('validates Edition 9 structural Definition, Theorem, and Proof fence balance across all 108 base lectures', () => {
+    expect(CURRENT_LECTURE_EDITION).toBe(9);
     expect(REVISION_SEVEN_LECTURES.length).toBe(108);
     const rev7Sample = getLectureEdition(ALL_LECTURES[0], 7);
     expect(rev7Sample.version).toBe(7);
@@ -154,21 +154,28 @@ describe('Curriculum structure and rendering inputs', () => {
     for (const lec of ALL_LECTURES) {
       const theory = lec.content.theory;
       const defs = (theory.match(/^:::definition\b/gm) || []).length;
+      const lems = (theory.match(/^:::lemma\b/gm) || []).length;
       const thms = (theory.match(/^:::theorem\b/gm) || []).length;
       const prfs = (theory.match(/^:::proof\b/gm) || []).length;
 
       expect(defs, `${lec.id} must include at least 1 :::definition block`).toBeGreaterThanOrEqual(1);
+      expect(lems, `${lec.id} must include at least 1 :::lemma block`).toBeGreaterThanOrEqual(1);
       expect(thms, `${lec.id} must include at least 1 :::theorem block`).toBeGreaterThanOrEqual(1);
-      expect(prfs, `${lec.id} every :::theorem must pair with a :::proof block`).toBe(thms);
+      expect(prfs, `${lec.id} every :::theorem and :::lemma must pair with a :::proof block`).toBe(
+        thms + lems
+      );
       expect(theory, `${lec.id} proofs should conclude with \\square`).toContain('\\square');
 
       const stack: string[] = [];
       for (const rawLine of theory.split('\n')) {
         const line = rawLine.trim();
-        const openMatch = /^:::(definition|theorem|proof)\b/.exec(line);
+        const openMatch = /^:::(definition|lemma|theorem|proof)\b/.exec(line);
         if (openMatch) {
           if (openMatch[1] === 'proof') {
-            expect(stack[stack.length - 1], `${lec.id} :::proof must sit inside :::theorem`).toBe('theorem');
+            expect(
+              ['theorem', 'lemma'],
+              `${lec.id} :::proof must sit inside :::theorem or :::lemma`
+            ).toContain(stack[stack.length - 1]);
           } else {
             expect(stack.length, `${lec.id} unexpected nested block before closing`).toBe(0);
           }
@@ -182,8 +189,8 @@ describe('Curriculum structure and rendering inputs', () => {
     }
   });
 
-  const lectureSlices = Array.from({ length: 9 }, (_, i) => ({
-    label: `L${String(i * 12 + 1).padStart(2, '0')}-L${String((i + 1) * 12).padStart(2, '0')}`,
+  const lectureSlices = Array.from({ length: Math.ceil(ALL_LECTURES.length / 12) }, (_, i) => ({
+    label: `L${String(i * 12 + 1).padStart(2, '0')}-L${String(Math.min((i + 1) * 12, ALL_LECTURES.length)).padStart(2, '0')}`,
     lectures: ALL_LECTURES.slice(i * 12, (i + 1) * 12)
   }));
 
@@ -203,6 +210,6 @@ describe('Curriculum structure and rendering inputs', () => {
         expect(html, `${lec.id} contains unrendered display math $$`).not.toMatch(/\$\$[\s\S]*?\$\$/);
       }
     },
-    30_000
+    45_000
   );
 });

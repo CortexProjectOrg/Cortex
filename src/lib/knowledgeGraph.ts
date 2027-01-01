@@ -1,7 +1,7 @@
 /**
  * Knowledge DAG & Dependency Graph for Cortex Monothematic Lectures
  *
- * Implements a strict Directed Acyclic Graph (DAG) for all 108 curriculum lectures.
+ * Implements a strict Directed Acyclic Graph (DAG) for all 152 curriculum lectures.
  * Every lecture has explicit hard dependencies (prerequisites) guaranteed to be cycle-free
  * via Kahn's algorithm. Terminal apex concepts build strictly upon upstream foundational nodes.
  *

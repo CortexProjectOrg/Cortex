@@ -5,26 +5,70 @@ export const SUBFIELDS = [
   {
     id: 'logic',
     title: 'Logic & proofs',
-    description: 'Sets, functions, reasoning, and proof techniques.',
-    keywords: 'foundations set theory logic induction invariants',
+    description: 'Propositional inference, axioms, sets, relations, and proof strategies.',
+    keywords: 'foundations set theory logic induction invariants equivalence order axioms',
     tone: 'sage',
-    topicIds: ['math-foundations', 'mathematical-proofs']
+    topicIds: ['logic-and-axioms', 'math-foundations', 'mathematical-proofs']
+  },
+  {
+    id: 'number-theory',
+    title: 'Number theory',
+    description: 'Divisibility, primes, congruences, primitive roots, and Diophantine approximation.',
+    keywords:
+      'number theory divisibility primes euclidean congruences crt euler totient primitive roots continued fractions',
+    tone: 'violet',
+    topicIds: ['elementary-number-theory']
+  },
+  {
+    id: 'combinatorics',
+    title: 'Combinatorics',
+    description:
+      'Bijective counting, pigeonhole, binomial identities, generating functions, and recurrences.',
+    keywords:
+      'combinatorics counting bijections pigeonhole binomial multinomial inclusion exclusion generating functions recurrences',
+    tone: 'ochre',
+    topicIds: ['combinatorics-counting']
   },
   {
     id: 'algebra',
     title: 'Group theory & algebra',
-    description: 'Groups, finite fields, and algebraic symmetries.',
-    keywords: 'abstract algebra group theory modular arithmetic finite fields',
+    description: 'Groups, rings, ideals, polynomials, finite fields, and symmetries.',
+    keywords:
+      'abstract algebra group theory modular arithmetic finite fields rings ideals polynomials galois',
     tone: 'violet',
-    topicIds: ['abstract-algebra', 'pauli-group', 'clifford-operations']
+    topicIds: ['abstract-algebra', 'rings-and-field-extensions', 'pauli-group', 'clifford-operations']
   },
   {
     id: 'linear-algebra',
     title: 'Linear algebra & numerics',
-    description: 'Vectors, matrices, spectra, and numerical methods.',
-    keywords: 'linear algebra numerical analysis computational mathematics',
+    description: 'Gaussian elimination, determinants, spectral decomposition, SVD, and numerical methods.',
+    keywords:
+      'linear algebra numerical analysis computational mathematics gaussian elimination determinant spectral svd tensor product',
     tone: 'blue',
-    topicIds: ['linear-algebra', 'lanczos-algorithm', 'computational-mathematics']
+    topicIds: [
+      'linear-algebra',
+      'real-complex-linear-algebra',
+      'lanczos-algorithm',
+      'computational-mathematics'
+    ]
+  },
+  {
+    id: 'calculus',
+    title: 'Calculus & analysis',
+    description: 'Completeness of R, limits, derivatives, integrals, Taylor series, Jacobians, and ODEs.',
+    keywords:
+      'calculus real analysis sequences limits continuity derivatives integrals taylor multivariable gradients jacobians gaussian differential equations',
+    tone: 'sage',
+    topicIds: ['single-variable-calculus', 'multivariable-calculus-odes']
+  },
+  {
+    id: 'complex-analysis',
+    title: 'Complex & Fourier analysis',
+    description: 'Euler’s formula, roots of unity, FTA, metric/Hilbert completeness, and Fourier transforms.',
+    keywords:
+      'complex analysis euler roots of unity fundamental theorem algebra metric banach hilbert completeness fourier series parseval transform',
+    tone: 'blue',
+    topicIds: ['complex-analysis-fourier']
   },
   {
     id: 'geometry',
@@ -37,18 +81,20 @@ export const SUBFIELDS = [
   {
     id: 'probability',
     title: 'Probability & statistics',
-    description: 'Randomness, inference, sampling, and estimation.',
-    keywords: 'probability statistics inference random sampling',
+    description: 'Kolmogorov probability, distributions, limit theorems, entropy, inference, and estimation.',
+    keywords:
+      'probability statistics inference random sampling distributions entropy mutual information kl divergence',
     tone: 'ochre',
-    topicIds: ['probability-estimation', 'aquire-measurement']
+    topicIds: ['probability-and-information', 'probability-estimation', 'aquire-measurement']
   },
   {
     id: 'graphs',
     title: 'Graph theory',
-    description: 'Graphs, partitions, automorphisms, and search.',
-    keywords: 'graph theory discrete mathematics combinatorics graph algorithms',
+    description: 'Trees, DAGs, coloring, matchings, spectral Laplacians, and graph algorithms.',
+    keywords:
+      'graph theory discrete mathematics trees dags topological sort coloring hall matching laplacian partition refinement',
     tone: 'sage',
-    topicIds: ['graph-algorithms']
+    topicIds: ['graph-theory-foundations', 'graph-algorithms']
   },
   {
     id: 'complexity',
@@ -127,6 +173,26 @@ export function matchesStudyQuery(query: string, ...values: string[]): boolean {
 }
 
 const TOPIC_KEYWORDS: Record<string, string> = {
+  'logic-and-axioms':
+    'propositional logic truth tables modus ponens contrapositive de morgan ordered field axioms triangle inequality polynomials trigonometry logarithms equivalence classes partial order poset hasse',
+  'elementary-number-theory':
+    'divisibility bezout primes euclid fundamental theorem arithmetic congruences chinese remainder crt euler totient fermat little order primitive roots continued fractions pell diophantine',
+  'combinatorics-counting':
+    'counting bijections pigeonhole permutations combinations stars and bars binomial multinomial pascal vandermonde inclusion exclusion derangements generating functions catalan fibonacci recurrences master theorem',
+  'rings-and-field-extensions':
+    'commutative rings ideals quotients homomorphism integral domains polynomials gcd euclidean irreducible finite fields gf p n galois symmetric group cycle permutation parity burnside',
+  'real-complex-linear-algebra':
+    'gaussian elimination row reduction rref rank nullity determinant multilinear alternating leibniz cofactor cramer spectral theorem hermitian unitary diagonalization rayleigh svd polar decomposition tensor product kronecker',
+  'single-variable-calculus':
+    'sequences limits supremum completeness archimedean bolzano weierstrass cauchy monotone continuity ivt intermediate value evt uniform continuity derivative chain rule rolle mean value theorem mvt riemann integral ftc fundamental theorem calculus',
+  'multivariable-calculus-odes':
+    'infinite series ratio test weierstrass m test power series radius convergence taylor remainder multivariable differential gradient jacobian chain rule fubini change of variables gaussian integral ode picard gronwall matrix exponential',
+  'complex-analysis-fourier':
+    'complex numbers conjugate modulus euler formula de moivre roots of unity fundamental theorem of algebra schur metric space banach hilbert contraction mapping bessel parallelogram fourier series parseval convolution uncertainty',
+  'probability-and-information':
+    'kolmogorov probability spaces random variables expectation variance covariance binomial poisson exponential normal gaussian mgf characteristic function markov chebyshev chernoff hoeffding wlln clt central limit theorem shannon entropy kl divergence mutual information data processing fano kraft pinsker',
+  'graph-theory-foundations':
+    'graphs handshaking trees leaves bipartite odd cycle planar euler digraphs dags topological sort kahn strong components coloring clique mantel turan hall marriage konig adjacency matrix graph laplacian fiedler algebraic connectivity',
   'math-foundations': 'sets maps functions bijections inverse proofs',
   'abstract-algebra':
     'groups modular arithmetic finite fields gf2 gfp homomorphism monomorphism epimorphism isomorphism endomorphism automorphism kernel normal subgroup quotient cayley',

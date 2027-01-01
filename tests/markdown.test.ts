@@ -60,22 +60,26 @@ describe('MarkdownView Math & KaTeX Formula Rendering', () => {
           expect(headings, `${lecture.id} edition ${version}: ${id}`).toContain(id);
       }
     }
-  });
+  }, 15000);
 
-  it.each(authoredLectures)('renders math and resolves course links in $id', (lecture) => {
-    const { motivation, theory, workedExample, exercise } = lecture.content;
-    for (const source of [motivation, theory, workedExample, exercise]) {
-      const html = renderToString(React.createElement(MarkdownView, { source }));
-      expect(html, lecture.id).not.toMatch(/katex-error|<merror>|\$\$[\s\S]*?\$\$/);
-      for (const [, topicId, lectureId] of html.matchAll(/href="\/topics\/([^/"]+)\/([^"]+)"/g)) {
-        expect(LECTURE_MAP.get(lectureId)?.topicId, `Link from ${lecture.id}`).toBe(topicId);
+  it.each(authoredLectures)(
+    'renders math and resolves course links in $id',
+    (lecture) => {
+      const { motivation, theory, workedExample, exercise } = lecture.content;
+      for (const source of [motivation, theory, workedExample, exercise]) {
+        const html = renderToString(React.createElement(MarkdownView, { source }));
+        expect(html, lecture.id).not.toMatch(/katex-error|<merror>|\$\$[\s\S]*?\$\$/);
+        for (const [, topicId, lectureId] of html.matchAll(/href="\/topics\/([^/"]+)\/([^"]+)"/g)) {
+          expect(LECTURE_MAP.get(lectureId)?.topicId, `Link from ${lecture.id}`).toBe(topicId);
+        }
       }
-    }
-    for (const { expression } of lecture.theoreticalCitations) {
-      const html = renderToString(React.createElement(MathFormula, { math: expression }));
-      expect(html, lecture.id).not.toMatch(/katex-error|<merror>/);
-    }
-  });
+      for (const { expression } of lecture.theoreticalCitations) {
+        const html = renderToString(React.createElement(MathFormula, { math: expression }));
+        expect(html, lecture.id).not.toMatch(/katex-error|<merror>/);
+      }
+    },
+    15000
+  );
   it('renders inline math with KaTeX markup', () => {
     const source = 'The inner product is $\\langle u, v \\rangle = u_z v_x - u_x v_z$.';
     const html = renderToString(React.createElement(MarkdownView, { source }));

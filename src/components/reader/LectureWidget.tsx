@@ -8,6 +8,9 @@ import { FOUNDATION_WIDGETS } from './FoundationWidgets';
 import { HAMILTONIAN_KRYLOV_WIDGETS } from './HamiltonianKrylovWidgets';
 import { MATH_PROB_DYNAMICS_COMPLEXITY_WIDGETS } from './MathProbDynamicsComplexityWidgets';
 import { MORPHISM_WIDGETS } from './MorphismWidgets';
+import { MATH_FOUNDATIONS_WIDGETS } from './MathFoundationsWidgets';
+import { CALCULUS_LINEAR_WIDGETS } from './CalculusLinearWidgets';
+import { ANALYSIS_PROB_GRAPH_WIDGETS } from './AnalysisProbGraphWidgets';
 import { PAULI_CLIFFORD_WIDGETS } from './PauliCliffordWidgets';
 import { PROOFS_PHYSICS_QEC_NOISE_WIDGETS } from './ProofsPhysicsQecNoiseWidgets';
 import { QUANTUM_PRACTICE_WIDGETS } from './QuantumPracticeWidgets';
@@ -37,7 +40,10 @@ const widgets = {
   ...CURRICULUM_WIDGETS,
   ...COMPUTING_PRACTICE_WIDGETS,
   ...MATH_PROB_DYNAMICS_COMPLEXITY_WIDGETS,
-  ...MORPHISM_WIDGETS
+  ...MORPHISM_WIDGETS,
+  ...MATH_FOUNDATIONS_WIDGETS,
+  ...CALCULUS_LINEAR_WIDGETS,
+  ...ANALYSIS_PROB_GRAPH_WIDGETS
 };
 export const LECTURE_WIDGETS: Record<string, keyof typeof widgets> = {
   'L01-sets-maps-proofs': 'maps',
@@ -151,7 +157,47 @@ export const LECTURE_WIDGETS: Record<string, keyof typeof widgets> = {
   'L109-group-homomorphisms-kernels': 'homomorphismKernel',
   'L110-isomorphisms-quotient-groups': 'quotientIso',
   'L111-endomorphisms-automorphisms-actions': 'endoAuto',
-  'L112-linear-isomorphisms-similarity': 'ringLinearMorphism'
+  'L112-linear-isomorphisms-similarity': 'ringLinearMorphism',
+  'L113-propositional-logic-inference': 'propositionalTruth',
+  'L114-number-systems-arithmetic-axioms': 'orderedFieldTriangle',
+  'L115-elementary-functions-algebra': 'elementaryLogExp',
+  'L116-relations-equivalence-orders': 'relationsEquivalence',
+  'L117-divisibility-primes-euclidean': 'euclideanBezout',
+  'L118-congruences-crt-totient': 'chineseRemainder',
+  'L119-multiplicative-order-primitive-roots': 'multiplicativeOrder',
+  'L120-continued-fractions-diophantine': 'continuedFraction',
+  'L121-counting-bijections-pigeonhole': 'pigeonhole',
+  'L122-binomial-theorem-multinomial': 'binomialPascal',
+  'L123-inclusion-exclusion-generating-functions': 'inclusionExclusion',
+  'L124-recurrences-asymptotic-bounds': 'recurrenceGrowth',
+  'L125-rings-ideals-quotients': 'quotientRing',
+  'L126-polynomial-rings-euclidean-division': 'polynomialDivision',
+  'L127-irreducible-polynomials-galois-fields': 'galoisExtension',
+  'L128-symmetric-groups-actions': 'symmetricGroupParity',
+  'L129-gaussian-elimination-rref': 'gaussianRref',
+  'L130-determinants-multilinear-forms': 'determinantArea',
+  'L131-spectral-theorem-hermitian': 'spectralRayleigh',
+  'L132-svd-polar-tensor-products': 'svdStretch',
+  'L133-sequences-completeness-limits': 'sequenceEpsilon',
+  'L134-continuity-ivt-uniform': 'bisectionIvt',
+  'L135-derivatives-mean-value-theorem': 'mvtSlope',
+  'L136-riemann-integration-ftc': 'riemannDarboux',
+  'L137-infinite-series-taylor-theorem': 'taylorRemainder',
+  'L138-multivariable-gradients-jacobians': 'gradientSteepest',
+  'L139-multiple-gaussian-integrals': 'gaussianPolar',
+  'L140-odes-matrix-exponentials': 'matrixExponentialFlow',
+  'L141-complex-numbers-euler-roots': 'rootsOfUnity',
+  'L142-complex-polynomials-fta': 'ftaMinModulus',
+  'L143-metric-spaces-hilbert-completeness': 'banachContraction',
+  'L144-fourier-series-transforms': 'fourierHarmonics',
+  'L145-probability-spaces-random-variables': 'expectationCovariance',
+  'L146-classical-distributions': 'poissonBinomialLimit',
+  'L147-inequalities-lln-clt': 'tailHierarchy',
+  'L148-entropy-mutual-information': 'entropyKl',
+  'L149-graphs-trees-connectivity': 'treesHandshaking',
+  'L150-digraphs-dags-topological-sort': 'dagTopological',
+  'L151-graph-coloring-cliques': 'hallColoring',
+  'L152-algebraic-graph-theory-laplacians': 'graphLaplacianFiedler'
 };
 
 function WidgetSession({ spec: { title, Component, check } }: { spec: WidgetSpec }) {

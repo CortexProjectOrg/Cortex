@@ -166,7 +166,7 @@ export function StudyPathRoadmapSvg({
   onSelectPack: (packNumber: number, pageIndex: number) => void;
 }) {
   const packs = FOUR_HOUR_MASTERY_PATH.packs;
-  const cols = packs.length === 28 ? 7 : 9;
+  const cols = packs.length === 38 ? 8 : packs.length === 28 ? 7 : 9;
   const rows = Math.ceil(packs.length / cols);
   const tileW = 46;
   const tileH = 28;

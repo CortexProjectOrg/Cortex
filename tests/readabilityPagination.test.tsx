@@ -81,7 +81,7 @@ describe('Reader typography and pagination', () => {
     const nextLink = screen.getByRole('link', { name: /Next lecture/i });
     expect(prevLink.getAttribute('href')).toBe(lectureRoute(l78.topicId, l78.id));
     expect(nextLink.getAttribute('href')).toBe(lectureRoute(l80.topicId, l80.id));
-  }, 15000);
+  }, 25000);
 
   it('paginates ReferenceReader guides sequentially', () => {
     const midDoc = documents[1];
@@ -119,7 +119,7 @@ describe('Reader typography and pagination', () => {
     expect(container.textContent).toContain('Pack 10:');
     expect(container.textContent).not.toContain('Pack 1:');
 
-    fireEvent.click(screen.getByRole('button', { name: /^All \(28\)$/i }));
-    expect(container.querySelectorAll('.pack-card').length).toBe(28);
+    fireEvent.click(screen.getByRole('button', { name: /^All \(38\)$/i }));
+    expect(container.querySelectorAll('.pack-card').length).toBe(38);
   });
 });

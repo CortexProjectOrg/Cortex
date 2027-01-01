@@ -1,4 +1,4 @@
-import type { Lecture, PaperReference, Topic } from './curriculum';
+import type { Lecture, PaperReference, SoftLink, TheoreticalCitation, Topic } from './curriculum';
 
 export type LessonDraft = Pick<Lecture, 'id' | 'title' | 'question' | 'prerequisites' | 'durationMinutes'> & {
   overview: string;
@@ -6,8 +6,10 @@ export type LessonDraft = Pick<Lecture, 'id' | 'title' | 'question' | 'prerequis
   example: string;
   exercise: string;
   reflectionPrompts?: string[];
+  softLinks?: SoftLink[];
   reference: PaperReference;
   formula: { name: string; expression: string; context: string };
+  extraFormulas?: TheoreticalCitation[];
 };
 
 export function lessonContent(
@@ -33,7 +35,21 @@ export function studyPack(
   drafts: readonly LessonDraft[]
 ) {
   const lectures: Lecture[] = drafts.map(
-    ({ overview, theory, example, exercise, reflectionPrompts, reference, formula, ...draft }, i) => ({
+    (
+      {
+        overview,
+        theory,
+        example,
+        exercise,
+        reflectionPrompts,
+        softLinks,
+        reference,
+        formula,
+        extraFormulas,
+        ...draft
+      },
+      i
+    ) => ({
       ...draft,
       topicId: topic.id,
       lectureNumber: firstLecture + i,
@@ -51,8 +67,10 @@ export function studyPack(
           doiOrUrl: reference.doi
             ? 'https://doi.org/' + reference.doi
             : (reference.arxivUrl ?? reference.sourceUrl)
-        }
+        },
+        ...(extraFormulas ?? [])
       ],
+      softLinks,
       codeReferences: [],
       implementationChoices: []
     })
