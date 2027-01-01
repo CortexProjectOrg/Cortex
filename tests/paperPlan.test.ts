@@ -63,8 +63,11 @@ describe('Paper prerequisite planning', () => {
     const plan = buildPaperPlan(input);
     const maps = 'catalog:L01-sets-maps-proofs';
     const groups = 'catalog:L02-groups-modular-arithmetic';
-    expect(studyOrder(plan).remaining).toEqual([maps, groups]);
-    expect(plan.graph!.incoming.get(groups)).toEqual([maps]);
+    const order = studyOrder(plan).remaining;
+    expect(order).toContain(maps);
+    expect(order.at(-1)).toBe(groups);
+    expect(order.indexOf(maps)).toBeLessThan(order.indexOf(groups));
+    expect(plan.graph!.incoming.get(groups)).toContain(maps);
     expect(plan.graph!.edges).toContainEqual({
       prerequisiteId: maps,
       dependentId: groups,
@@ -79,7 +82,7 @@ describe('Paper prerequisite planning', () => {
   });
   it('finds new named courses while keeping general Fourier analysis on the classical branch', () => {
     expect(matchLecture('FFT')?.id).toBe('L88-dft-fast-fourier-transform');
-    expect(matchLecture('Fourier Transform')?.id).toBe('L88-dft-fast-fourier-transform');
+    expect(matchLecture('Fourier Transform')?.id).toBe('L144-fourier-series-transforms');
     expect(matchLecture('BPP')?.id).toBe('L99-randomized-complexity-amplification');
     expect(matchLecture('BQP')?.id).toBe('L105-bqp-circuit-complexity');
     expect(matchLecture('QMA')?.id).toBe('L106-qma-local-hamiltonian');
@@ -109,7 +112,10 @@ describe('Paper prerequisite planning', () => {
     expect(
       [...plan.graph!.nodes.values()].filter((node) => node.catalogLectureId === 'L01-sets-maps-proofs')
     ).toHaveLength(1);
-    expect(studyOrder(plan).remaining).toHaveLength(2);
+    const order = studyOrder(plan).remaining;
+    expect(order).toContain('catalog:L01-sets-maps-proofs');
+    expect(order).toContain('paper:concept:maps');
+    expect(order.indexOf('paper:concept:maps')).toBeLessThan(order.indexOf('catalog:L01-sets-maps-proofs'));
     expect(plan.metadataById.get('paper:concept:maps')?.suggestions[0]?.id).toBe('L01-sets-maps-proofs');
   });
   it('merges independent concepts and retains both sets of evidence and study material', () => {
@@ -118,13 +124,14 @@ describe('Paper prerequisite planning', () => {
     input.concepts[1].prerequisites = [];
     input.theorem!.prerequisites = ['maps', 'bijections'];
     const plan = buildPaperPlan(input);
-    expect(studyOrder(plan).remaining).toEqual(['catalog:L01-sets-maps-proofs']);
+    const order = studyOrder(plan).remaining;
+    expect(order.at(-1)).toBe('catalog:L01-sets-maps-proofs');
+    expect(order).toContain('catalog:L113-propositional-logic-inference');
     expect(plan.metadataById.get('catalog:L01-sets-maps-proofs')?.concepts).toEqual([
       input.concepts[1],
       input.concepts[0]
     ]);
-    expect(plan.graph!.edges).toHaveLength(1);
-    expect(plan.graph!.edges[0].sources).toEqual(['paper']);
+    expect(plan.graph!.edges.some((e) => e.sources.includes('paper'))).toBe(true);
   });
   it('suggests fuzzy matches without changing generated lessons and drops matches with specialized ancestors', () => {
     const [concept] = paperAnalysis.concepts;

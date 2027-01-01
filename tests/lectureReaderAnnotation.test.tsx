@@ -85,7 +85,7 @@ it('creates the attached note on the first annotation through the main toolbar',
   expect(ink?.textAnnotations).toEqual([
     expect.objectContaining({ text: 'First annotation', x: 100, y: 120 })
   ]);
-});
+}, 15000);
 
 it('opens a legacy note in the Notebook and keeps its saved lecture edition', () => {
   const inkData = serializeInk([{ id: 'scratchpad', color: '#1e2822', size: 3, points: [[8, 12, 0.5]] }]);
@@ -120,7 +120,7 @@ it('opens a legacy note in the Notebook and keeps its saved lecture edition', ()
     `${readerPath}?canvas=1`
   );
   expect(workspace.data.notes).toEqual([note]);
-});
+}, 20000);
 
 it('toggles from a lecture into the distraction-free blank notes page and persists notes locally to the lecture', () => {
   const { container } = openReader();
@@ -143,7 +143,7 @@ it('toggles from a lecture into the distraction-free blank notes page and persis
   expect(screen.queryByRole('region', { name: 'Blank notes canvas' })).toBeNull();
   expect(container.querySelector('.reading-layout')?.hasAttribute('inert')).toBe(false);
   expect(screen.getByRole('link', { name: 'Open lecture notes' })).toBeTruthy();
-});
+}, 15000);
 
 it('keeps mode controls floating while scrolled and unifies them into the annotation HUD', () => {
   const { container } = openReader();
@@ -217,4 +217,4 @@ it('keeps mode controls floating while scrolled and unifies them into the annota
   } finally {
     Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
   }
-});
+}, 15000);

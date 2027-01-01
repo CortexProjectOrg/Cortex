@@ -26,8 +26,11 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const graphRootTitle = 'Propositional Logic, Truth Tables, and Deductive Inference';
+const numbersTitle = 'Number Systems, Ordered Field Axioms, and Algebraic Manipulation';
+const graphRootId = 'L113-propositional-logic-inference';
 const rootTitle = 'Sets, Maps, and Inverses';
-const groupsTitle = 'Groups, Monoids, and Modular Arithmetic';
+const quantifiersTitle = 'Quantifiers, negation, and counterexamples';
 const rootId = 'L01-sets-maps-proofs';
 function mount(path = '/graph') {
   return render(
@@ -47,13 +50,13 @@ it('opens info and follows a neighbor without moving or selecting the canvas', (
   mount();
   const canvas = screen.getByRole('group', { name: 'Lecture connections' });
   const before = canvas.innerHTML;
-  const opener = within(canvas).getByRole('button', { name: 'Info for ' + rootTitle });
+  const opener = within(canvas).getByRole('button', { name: 'Info for ' + graphRootTitle });
   opener.focus();
   fireEvent.click(opener);
   const panel = screen.getByRole('complementary', { name: 'Lecture info' });
   expect(document.activeElement?.textContent).toBe('Lecture info');
-  fireEvent.click(within(panel).getByRole('button', { name: 'Explore ' + groupsTitle }));
-  expect(within(panel).getByRole('heading', { name: groupsTitle })).toBeTruthy();
+  fireEvent.click(within(panel).getByRole('button', { name: 'Explore ' + numbersTitle }));
+  expect(within(panel).getByRole('heading', { name: numbersTitle })).toBeTruthy();
   fireEvent.keyDown(window, { key: 'Escape' });
   expect(document.activeElement).toBe(opener);
   expect(canvas.innerHTML).toBe(before);
@@ -61,21 +64,19 @@ it('opens info and follows a neighbor without moving or selecting the canvas', (
 it('expands only direct connections on the canvas and marks derived nodes visually without bypass edges', () => {
   mount();
   const canvas = screen.getByRole('group', { name: 'Lecture connections' });
-  const node = screen.getByRole('article', { name: groupsTitle });
+  const node = screen.getByRole('article', { name: numbersTitle });
   const next = within(node).getByRole('button', { name: /Next lectures for/ });
   const before = screen.getAllByRole('article').length;
   fireEvent.click(next);
   expect(next.getAttribute('aria-expanded')).toBe('true');
   expect(screen.getAllByRole('article').length).toBeGreaterThanOrEqual(before);
-  const finiteFields = screen.getByRole('article', { name: /Finite Fields/ });
-  expect(finiteFields.getAttribute('data-relation')).toBe('indirect');
+  const mapsNode = screen.getByRole('article', { name: rootTitle });
+  expect(mapsNode.getAttribute('data-relation')).toBe('indirect');
   const edges = [...canvas.querySelectorAll('path[marker-end]')];
-  expect(edges.some((p) => p.getAttribute('data-edge') === `${rootId}->L03-finite-fields-gf2-gfp`)).toBe(
-    false
-  );
-  expect(edges.some((p) => p.getAttribute('data-edge') === `${rootId}->L02-groups-modular-arithmetic`)).toBe(
-    true
-  );
+  expect(edges.some((p) => p.getAttribute('data-edge') === `${graphRootId}->${rootId}`)).toBe(false);
+  expect(
+    edges.some((p) => p.getAttribute('data-edge') === `${graphRootId}->L114-number-systems-arithmetic-axioms`)
+  ).toBe(true);
   fireEvent.click(next);
   expect(screen.getAllByRole('article')).toHaveLength(before);
 });
@@ -93,8 +94,8 @@ it('migrates old focus links, keeps derived connections separate, and lists ever
   const rootLane = within(screen.getByRole('region', { name: 'Next lectures' }));
   expect(rootLane.getAllByRole('button', { name: /^Explore / })).toHaveLength(2);
   expect(screen.getByText(/Indirect connections \(derived/)).toBeTruthy();
-  fireEvent.click(rootLane.getByRole('button', { name: 'Explore ' + groupsTitle }));
-  expect(screen.getByRole('heading', { name: groupsTitle })).toBeTruthy();
+  fireEvent.click(rootLane.getByRole('button', { name: 'Explore ' + quantifiersTitle }));
+  expect(screen.getByRole('heading', { name: quantifiersTitle })).toBeTruthy();
   expect(screen.getByText('Compare a starting lecture')).toBeTruthy();
 
   cleanup();

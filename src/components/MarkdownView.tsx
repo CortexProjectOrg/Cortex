@@ -12,7 +12,17 @@ import { resolvePaperUrls } from '../lib/paperUtils';
 import { usePdfViewer } from '../lib/pdfViewerContext';
 import { remarkLectureLinks } from '../lib/remarkLectureLinks';
 import { normalizeMathBlockFences, remarkMathBlocks } from '../lib/remarkMathBlocks';
-import { DefinitionBlock, ProofDisclosure, ProofSummary, TheoremBlock } from './reader/MathBlockCards';
+import {
+  DefinitionBlock,
+  HintDisclosure,
+  HintSummary,
+  LemmaBlock,
+  ProofDisclosure,
+  ProofSummary,
+  SolutionDisclosure,
+  SolutionSummary,
+  TheoremBlock
+} from './reader/MathBlockCards';
 
 interface MarkdownViewProps {
   source: string;
@@ -39,6 +49,7 @@ function MarkdownDiv({ node, 'data-math-block': mathBlock, children, ...props }:
   const insertion = node?.data?.markdownInsertion;
   if (insertion) return insertion.content;
   if (mathBlock === 'definition') return <DefinitionBlock>{children}</DefinitionBlock>;
+  if (mathBlock === 'lemma') return <LemmaBlock>{children}</LemmaBlock>;
   if (mathBlock === 'theorem') return <TheoremBlock>{children}</TheoremBlock>;
   return <div {...props}>{children}</div>;
 }
@@ -128,15 +139,36 @@ export const MarkdownView = memo(function MarkdownView({
         node: _node,
         className: detailClass,
         'data-math-proof': isProof,
+        'data-math-hint': isHint,
+        'data-math-solution': isSolution,
         open,
         children,
         ...rest
-      }: ComponentPropsWithoutRef<'details'> & ExtraProps & { 'data-math-proof'?: string }) {
+      }: ComponentPropsWithoutRef<'details'> &
+        ExtraProps & {
+          'data-math-proof'?: string;
+          'data-math-hint'?: string;
+          'data-math-solution'?: string;
+        }) {
         if (isProof === 'true') {
           return (
             <ProofDisclosure className={detailClass} {...rest}>
               {children}
             </ProofDisclosure>
+          );
+        }
+        if (isHint === 'true') {
+          return (
+            <HintDisclosure className={detailClass} {...rest}>
+              {children}
+            </HintDisclosure>
+          );
+        }
+        if (isSolution === 'true') {
+          return (
+            <SolutionDisclosure className={detailClass} {...rest}>
+              {children}
+            </SolutionDisclosure>
           );
         }
         return (
@@ -156,6 +188,20 @@ export const MarkdownView = memo(function MarkdownView({
             <ProofSummary className={summaryClass} {...rest}>
               {children}
             </ProofSummary>
+          );
+        }
+        if (typeof summaryClass === 'string' && summaryClass.includes('math-hint-summary')) {
+          return (
+            <HintSummary className={summaryClass} {...rest}>
+              {children}
+            </HintSummary>
+          );
+        }
+        if (typeof summaryClass === 'string' && summaryClass.includes('math-solution-summary')) {
+          return (
+            <SolutionSummary className={summaryClass} {...rest}>
+              {children}
+            </SolutionSummary>
           );
         }
         return (

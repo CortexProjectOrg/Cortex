@@ -117,7 +117,12 @@ export function DocumentInkOverlay({
     const sheet = activeSheetRef.current;
     if (!sheet) return;
     for (const detail of sheet.querySelectorAll('details')) {
-      if (!detail.closest('[data-reading-only]') && !detail.classList.contains('math-proof-disclosure')) {
+      if (
+        !detail.closest('[data-reading-only]') &&
+        !detail.classList.contains('math-proof-disclosure') &&
+        !detail.classList.contains('math-hint-disclosure') &&
+        !detail.classList.contains('math-solution-disclosure')
+      ) {
         detail.open = annotationMode;
       }
     }

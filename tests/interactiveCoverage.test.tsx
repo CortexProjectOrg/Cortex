@@ -15,10 +15,10 @@ import {
 
 afterEach(cleanup);
 
-describe('112/112 interactive widgets & site-wide graphical coverage', () => {
-  it('provides an interactive practice widget for every single lecture across all 26 topics', () => {
-    expect(TOPICS.length).toBe(26);
-    expect(ALL_LECTURES.length).toBe(112);
+describe('152/152 interactive widgets & site-wide graphical coverage', () => {
+  it('provides an interactive practice widget for every single lecture across all 36 topics', () => {
+    expect(TOPICS.length).toBe(36);
+    expect(ALL_LECTURES.length).toBe(152);
     expect(Object.keys(LECTURE_WIDGETS).sort()).toEqual(ALL_LECTURES.map((l) => l.id).sort());
   });
 
@@ -107,7 +107,7 @@ describe('112/112 interactive widgets & site-wide graphical coverage', () => {
     );
     expect(screen.getByRole('img', { name: /Subfield progress across/ })).toBeTruthy();
     expect(screen.getByRole('img', { name: /Horizontal bar chart comparing lecture counts/ })).toBeTruthy();
-    expect(screen.getByRole('img', { name: /Progression strip for 28 study packs/ })).toBeTruthy();
+    expect(screen.getByRole('img', { name: /Progression strip for 38 study packs/ })).toBeTruthy();
     expect(screen.getByRole('img', { name: /Four-stage pipeline/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /P12/ }));
     expect(onSelectPack).toHaveBeenCalledWith(12, 1);

@@ -5,7 +5,7 @@ import { ALL_LECTURES } from './curriculumCatalog';
 const LECTURE_BY_NUMBER = new Map(ALL_LECTURES.map((lecture) => [lecture.lectureNumber, lecture]));
 
 const LECTURE_REF_RE =
-  /\bLectures\s+(0?[1-9]|[1-9]\d|10[0-8])\s+and\s+(0?[1-9]|[1-9]\d|10[0-8])\b|\bLecture\s+(0?[1-9]|[1-9]\d|10[0-8])\b|\bL(0[1-9]|[1-9]\d|10[0-8])\b/g;
+  /\bLectures\s+(0?[1-9]|[1-9]\d{1,2})\s+and\s+(0?[1-9]|[1-9]\d{1,2})\b|\bLecture\s+(0?[1-9]|[1-9]\d{1,2})\b|\bL(0[1-9]|[1-9]\d{1,2})\b/g;
 
 const SKIP_NODE_TYPES = new Set([
   'code',

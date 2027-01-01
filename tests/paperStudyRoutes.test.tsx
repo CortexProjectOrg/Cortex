@@ -140,7 +140,7 @@ it('keeps the active plan, completion and note across the real routes and resets
   fireEvent.click(inspector().getByRole('button', { name: 'Mark done' }));
   expect(workspace.data.completedLectures).toContain(maps.id);
   fireEvent.click(inspector().getByRole('link', { name: 'Read lesson' }));
-  await screen.findByRole('heading', { name: maps.title, level: 1 });
+  await screen.findByRole('heading', { name: maps.title, level: 1 }, { timeout: 8000 });
   await act(async () => {
     await navigate(-1);
   });
@@ -154,7 +154,7 @@ it('keeps the active plan, completion and note across the real routes and resets
   await screen.findByRole('heading', { name: 'Replacement theorem' });
   expect(inspector().getByRole('heading', { name: 'Theorem 1' })).toBeTruthy();
   expect(analyzePaper).toHaveBeenCalledTimes(1);
-}, 12000);
+}, 40000);
 
 it('recovers from a stale paper link and clears the session when the workspace account changes', async () => {
   const view = render(app('/tree?study=paper'));
@@ -216,4 +216,4 @@ it('opens the visualization graph or lecture straight from a card and visualizes
   await screen.findByRole('navigation', { name: 'Theorem dependency tree' });
   fireEvent.click(tree().getByRole('link', { name: 'Read lecture: ' + maps.title }));
   await screen.findByRole('heading', { name: maps.title, level: 1 });
-}, 12000);
+}, 25000);

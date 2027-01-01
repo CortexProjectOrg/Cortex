@@ -260,7 +260,8 @@ export function KnowledgeGraphView({ history }: { history?: Map<string, CanvasSn
     navigate = useNavigate(),
     { data } = useWorkspace();
   const completed = useMemo(() => new Set(data.completedLectures), [data.completedLectures]);
-  const root = q.get('focus') && graph.nodes.has(q.get('focus')!) ? q.get('focus')! : ALL_LECTURES[0].id;
+  const defaultRoot = FOUR_HOUR_MASTERY_PATH.packs[0]?.lectureIds[0] ?? ALL_LECTURES[0].id;
+  const root = q.get('focus') && graph.nodes.has(q.get('focus')!) ? q.get('focus')! : defaultRoot;
   const historyKey = location.key + ':' + root;
   const snapshot = useMemo(() => {
     const found = history?.get(historyKey);

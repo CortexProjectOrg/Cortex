@@ -253,7 +253,8 @@ export function lectureVisualPlacements(lectureId: string, legacy = false, revis
   const lecture =
     (revision >= CURRENT_LECTURE_EDITION ? revisedLocations[lectureId] : undefined) ??
     (revision >= 5 ? revisionFiveLocations[lectureId] : undefined) ??
-    locations[lectureId];
+    locations[lectureId] ??
+    (!legacy ? revisedLocations[lectureId] : undefined);
   return (['practice', 'diagram'] as const).flatMap((kind) => {
     const location = lecture?.[kind];
     return location
@@ -277,5 +278,45 @@ const revisedLocations: typeof locations = {
     diagram: example
   },
   'L59-batched-cuda-covariance-offload': { practice: example, diagram: example },
-  'L84-noise-spectroscopy-filter-functions': { diagram: example, practice: example }
+  'L84-noise-spectroscopy-filter-functions': { diagram: example, practice: example },
+  'L113-propositional-logic-inference': { practice: example },
+  'L114-number-systems-arithmetic-axioms': { practice: example },
+  'L115-elementary-functions-algebra': { practice: example },
+  'L116-relations-equivalence-orders': { practice: example },
+  'L117-divisibility-primes-euclidean': { practice: example },
+  'L118-congruences-crt-totient': { practice: example },
+  'L119-multiplicative-order-primitive-roots': { practice: example },
+  'L120-continued-fractions-diophantine': { practice: example },
+  'L121-counting-bijections-pigeonhole': { practice: example },
+  'L122-binomial-theorem-multinomial': { practice: example },
+  'L123-inclusion-exclusion-generating-functions': { practice: example },
+  'L124-recurrences-asymptotic-bounds': { practice: example },
+  'L125-rings-ideals-quotients': { practice: example },
+  'L126-polynomial-rings-euclidean-division': { practice: example },
+  'L127-irreducible-polynomials-galois-fields': { practice: example },
+  'L128-symmetric-groups-actions': { practice: example },
+  'L129-gaussian-elimination-rref': { practice: example },
+  'L130-determinants-multilinear-forms': { practice: example },
+  'L131-spectral-theorem-hermitian': { practice: example },
+  'L132-svd-polar-tensor-products': { practice: example },
+  'L133-sequences-completeness-limits': { practice: example },
+  'L134-continuity-ivt-uniform': { practice: example },
+  'L135-derivatives-mean-value-theorem': { practice: example },
+  'L136-riemann-integration-ftc': { practice: example },
+  'L137-infinite-series-taylor-theorem': { practice: example },
+  'L138-multivariable-gradients-jacobians': { practice: example },
+  'L139-multiple-gaussian-integrals': { practice: example },
+  'L140-odes-matrix-exponentials': { practice: example },
+  'L141-complex-numbers-euler-roots': { practice: example },
+  'L142-complex-polynomials-fta': { practice: example },
+  'L143-metric-spaces-hilbert-completeness': { practice: example },
+  'L144-fourier-series-transforms': { practice: example },
+  'L145-probability-spaces-random-variables': { practice: example },
+  'L146-classical-distributions': { practice: example },
+  'L147-inequalities-lln-clt': { practice: example },
+  'L148-entropy-mutual-information': { practice: example },
+  'L149-graphs-trees-connectivity': { practice: example },
+  'L150-digraphs-dags-topological-sort': { practice: example },
+  'L151-graph-coloring-cliques': { practice: example },
+  'L152-algebraic-graph-theory-laplacians': { practice: example }
 };
